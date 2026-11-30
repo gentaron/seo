@@ -48,6 +48,14 @@ if (MOCK) {
   await seedHistory({ runPipeline, store: globalThis.__UNDERCURRENT_STORE__, base, runs: 8 });
   // AI Pulse は毎時 × 18 回
   await seedAiHistory({ runAiPipeline, store: globalThis.__UNDERCURRENT_STORE__, base, runs: 18 });
+  if (process.argv.includes('--stress')) {
+    // 本番規模（大全 3,500 語・トレンド 160・AI 60・生データ 600 件）でオールコピーを試す
+    const { makeStressData } = await import('./stress-allcopy.mjs');
+    const d = makeStressData({ now: base });
+    const st = globalThis.__UNDERCURRENT_STORE__;
+    await Promise.all([st.set('latest', d.snap), st.set('lexicon', d.lexicon), st.set('meta', d.meta), st.set('ai-latest', d.ai)]);
+    console.log('[devserver] --stress: 本番規模の疑似データに差し替えました');
+  }
   console.log('[devserver] モックモード: 外部APIには接続しません（疑似観測 8 回分＋AI Pulse 18 回分を投入済み）');
 }
 
@@ -128,6 +136,11 @@ createServer(async (req, res) => {
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
     }
+    return;
+  }
+  if (pathname === '/export' || pathname.startsWith('/export/')) {
+    res.writeHead(301, { Location: '/all/' });
+    res.end();
     return;
   }
   await serveStatic(res, pathname);

@@ -207,14 +207,20 @@ MIT
 
 ---
 
-## 12. まとめてコピー（`/export/`）
+## 12. オールコピー（`/all/`）
 
-Undercurrent と AI Pulse の**すべての情報**（AI ランキング全件＋文脈・根拠リンク、テーマ、観測網／ニッチ潮流トレンド全件、世界の情勢、スラング大全の全語、過去の潮流、生データ）を 1 つの Markdown にまとめ、ワンタップでコピーできるページ。セクション単位のコピー、選んだものだけのコピー、`.md` ダウンロードにも対応。
+重要情報レーダー・AI Pulse・SNS トレンド・スラング大全・生データ・履歴・観測網をまとめて書き出します。可逆圧縮は観測スナップショット・台帳・辞書データを JSON として保持します。コピーしたテキストはページの「圧縮データを復元」から JSON に戻せます。ダウンロードした `.json.gz` は `gzip -dc` でも展開できます。AI にそのまま貼り付けるときは「全文 Markdown」やグループ単位のコピーを使えます。
 
 | エンドポイント | 内容 |
 | --- | --- |
-| `GET /api/export` | セクションごとの Markdown（JSON） |
-| `GET /api/export?format=md` | Markdown 1 本 |
+| `GET /api/allcopy` | 件数とカード 30 件ずつ。 `group`・`offset` で続き、`q` で全項目を検索 |
+| `GET /api/allcopy?format=compact` | 形式ヘッダー付きの gzip + Base64 テキスト |
+| `GET /api/allcopy?format=gzip` | 可逆圧縮 JSON ファイル |
+| `GET /api/allcopy?format=md` | 全文 Markdown。 `group`・`q` を指定すると該当する全件 |
+| `GET /api/export` | 従来のセクションごとの Markdown（JSON） |
+| `GET /api/export?format=md` | 従来の Markdown 1 本 |
+
+`node scripts/stress-allcopy.mjs` でデータ量、`npm run serve:mock -- --stress` で本番規模相当の画面を確認できます。
 
 <!-- ecosystem:begin (自動生成: gentaron/infocollect の ecosystem/registry.json から。手で直さない) -->
 

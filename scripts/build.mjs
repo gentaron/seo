@@ -61,12 +61,12 @@ async function writeRobots() {
 /** ブラウザ用スクリプトは import できない（document 参照）ので構文だけ検査する */
 async function checkBrowserSyntax() {
   const { execFileSync } = await import('node:child_process');
-  for (const f of ['public/assets/app.js', 'public/assets/ai.js', 'public/assets/ai-theme.js', 'public/assets/copy.js']) {
+  for (const f of ['public/assets/app.js', 'public/assets/ai.js', 'public/assets/ai-theme.js', 'public/assets/allcopy.js']) {
     execFileSync(process.execPath, ['--check', join(root, f)], { stdio: 'inherit' });
   }
   await readFile(join(root, 'public/index.html'), 'utf8');
   await readFile(join(root, 'public/ai/index.html'), 'utf8');
-  await readFile(join(root, 'public/export/index.html'), 'utf8');
+  await readFile(join(root, 'public/all/index.html'), 'utf8');
 }
 
 async function writeBuildInfo() {
@@ -80,12 +80,41 @@ async function writeBuildInfo() {
   return info;
 }
 
+/**
+ * 本番ビルドでは HTML 内の /assets/*.js|css に ?v=<コミット> を付け、
+ * 1 時間キャッシュされた古いスクリプトが新しい HTML と混ざらないようにする（Netlify 上でだけ実行）
+ */
+async function stampAssets() {
+  const ref = process.env.COMMIT_REF;
+  if (!ref) return 0;
+  const v = ref.slice(0, 8);
+  const pages = ['public/index.html', 'public/ai/index.html', 'public/all/index.html'];
+  let n = 0;
+  for (const rel of pages) {
+    const path = join(root, rel);
+    let html;
+    try {
+      html = await readFile(path, 'utf8');
+    } catch {
+      continue;
+    }
+    const next = html.replace(/(\/assets\/[\w.-]+\.(?:js|css))(\?v=[\w]+)?(?=["'])/g, (m, url) => {
+      n += 1;
+      return `${url}?v=${v}`;
+    });
+    await writeFile(path, next, 'utf8');
+  }
+  return n;
+}
+
 const modules = await verifyModules();
+const stamped = await stampAssets();
 await checkBrowserSyntax();
 await writeSitemap();
 await writeRobots();
 const info = await writeBuildInfo();
 
 console.log(`[build] verified ${modules.length} modules`);
+console.log(`[build] asset versions stamped: ${stamped}`);
 console.log(`[build] site url: ${SITE_URL}`);
 console.log(`[build] ${JSON.stringify(info)}`);
