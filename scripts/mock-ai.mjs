@@ -103,6 +103,10 @@ export function wrapAiMockFetch(fallback, { base = Date.now() } = {}) {
       return ok({ hits });
     }
     // ---- Reddit（AI サブレ）
+    // AI サブレ：LocalLLaMA だけが中身を返し、Bard は “消えたサブレ”（404）、他は空 —— 1 つ死んでも全体は止まらないことを試す
+    const aiSub = (u.match(/reddit\.com\/r\/([^/]+)\//) || [])[1];
+    if (aiSub === 'Bard') return new Response('not found', { status: 404 });
+    if (aiSub && aiSub !== 'LocalLLaMA' && /^(MachineLearning|singularity|OpenAI|ClaudeAI|ChatGPT|StableDiffusion|artificial|LocalLLM|GeminiAI|cursor|ChatGPTCoding|aivideo|comfyui|AI_Agents)$/.test(aiSub)) return ok({ data: { children: [] } });
     if (u.includes('reddit.com') && u.includes('LocalLLaMA')) {
       const children = [];
       for (const w of live('reddit')) {

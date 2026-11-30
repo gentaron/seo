@@ -24,7 +24,7 @@
 
 import { parseFeed, parseDate } from '../feedparse.js';
 import { stripHtml } from '../text.js';
-import { getJson, getText, firstOk, BROWSER_UA } from '../sources.js';
+import { getJson, getText, firstOk, BROWSER_UA, fetchRedditSubs } from '../sources.js';
 
 const H = 3.6e6;
 const now = () => Date.now();
@@ -88,51 +88,34 @@ export const AI_SUBS = [
 ];
 
 async function reddit(ctx) {
-  const multi = AI_SUBS.join('+');
-  const urlsFor = (sort) => [
-    `https://www.reddit.com/r/${multi}/${sort}.json?limit=100&raw_json=1${sort === 'top' ? '&t=day' : ''}`,
-    `https://old.reddit.com/r/${multi}/${sort}.json?limit=100&raw_json=1${sort === 'top' ? '&t=day' : ''}`,
-  ];
-  const readJson = (u) => getJson(u, { ...ctx, ua: BROWSER_UA });
-  const lists = await Promise.allSettled([
-    firstOk(urlsFor('top'), readJson),
-    firstOk(urlsFor('hot'), readJson),
+  // サブレ単位で取る（連結 URL は 1 つでも消えたサブレがあると全体が 404 になる）
+  const [top, hot] = await Promise.allSettled([
+    fetchRedditSubs(AI_SUBS, ctx, { sort: 'top', t: 'day', limit: 15 }),
+    fetchRedditSubs(AI_SUBS, ctx, { sort: 'hot', limit: 10 }),
   ]);
   const out = [];
   const seen = new Set();
-  for (const r of lists) {
+  for (const r of [top, hot]) {
     if (r.status !== 'fulfilled') continue;
-    for (const c of r.value?.data?.children ?? []) {
-      const d = c.data;
-      if (!d || d.over_18 || d.stickied || seen.has(d.id)) continue;
-      seen.add(d.id);
+    for (const d of r.value.posts) {
+      const id = d.id || d.permalink;
+      if (!d.title || d.over_18 || d.stickied || seen.has(id)) continue;
+      seen.add(id);
       out.push({
         text: d.title,
         desc: String(d.selftext || '').slice(0, 280),
-        url: `https://www.reddit.com${d.permalink}`,
+        url: d.permalink?.startsWith('http') ? d.permalink : `https://www.reddit.com${d.permalink}`,
         score: num(d.score) + num(d.num_comments) * 1.5,
+        rank: d.rank,
+        n: d.n,
         ts: num(d.created_utc) * 1000 || now(),
         ctx: `r/${d.subreddit}${d.link_flair_text ? ` · ${d.link_flair_text}` : ''}`,
         native: true,
       });
     }
   }
-  if (out.length) return out;
-  // JSON が弾かれた時は RSS（反応量は取れないので順位だけ）
-  const xml = await getText(`https://www.reddit.com/r/${multi}/top/.rss?t=day&limit=60`, { ...ctx, ua: BROWSER_UA });
-  const items = parseFeed(xml);
-  return nonEmpty(
-    items.map((i, idx) => ({
-      text: i.title,
-      url: i.link,
-      score: 0,
-      rank: idx,
-      n: items.length,
-      ts: parseDate(i.date) || now(),
-      ctx: (i.link.match(/\/r\/([^/]+)/) || [])[1] || '',
-      native: true,
-    })),
-  );
+  if (!out.length) throw new Error(top.reason?.message || hot.reason?.message || 'empty');
+  return out;
 }
 
 /* =====================================================================

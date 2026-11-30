@@ -65,6 +65,25 @@ function keywords(title) {
   const parts = String(title).toLowerCase().normalize('NFKC').match(/[a-z][a-z0-9-]{2,}|[\p{Script=Han}]{2,}|[\p{Script=Katakana}]{2,}/gu) || [];
   return [...new Set(parts.filter((x) => x.length > 2 && !STOP.has(x)))];
 }
+/** 日本語は 2 文字ずつの断片で比べる（「メールシステム」と「メールサービス」も重なりとして数える） */
+const GENERIC_GRAMS = new Set(['不正', 'アク', 'クセ', 'セス', '可能', '能性', '情報', '発表', '公表', '報告', 'について', 'お知', '知ら', 'らせ', '関す', 'する', '攻撃', '被害']);
+function grams(title) {
+  const t = String(title).normalize('NFKC');
+  const out = new Set();
+  for (const run of t.match(/[\p{Script=Han}\p{Script=Katakana}ー]{2,}/gu) || []) {
+    for (let i = 0; i + 2 <= run.length; i += 1) {
+      const g = run.slice(i, i + 2);
+      if (!GENERIC_GRAMS.has(g)) out.add(g);
+    }
+  }
+  return out;
+}
+/** 同じ出来事だと言える “固有の手がかり”：社名・製品名などの英字、数字（件数・金額・CVE） */
+function anchors(title) {
+  const t = String(title).normalize('NFKC');
+  return new Set([...(t.match(/[A-Za-z][A-Za-z0-9&.-]{1,}/g) || []).map((x) => x.toLowerCase()).filter((x) => !STOP.has(x) && x.length >= 2), ...(t.match(/\d[\d,.]*\d|\d/g) || []).filter((x) => x.length >= 2)]);
+}
+
 function cveIds(title) {
   return [...new Set((String(title).match(/CVE-\d{4}-\d{4,}/gi) || []).map((x) => x.toUpperCase()))].sort();
 }
@@ -85,7 +104,13 @@ function sameEvent(g, x) {
   if (g.urlKey && g.urlKey === x.urlKey) return true;
   const a = new Set(g.words), b = new Set(x.words);
   const shared = [...a].filter((word) => b.has(word)).length;
-  return shared >= 2 && shared / Math.max(1, Math.min(a.size, b.size)) >= 0.6;
+  if (shared >= 2 && shared / Math.max(1, Math.min(a.size, b.size)) >= 0.6) return true;
+  // 日本語の見出し：固有の手がかり（社名・数字）を共有し、かつ 2 文字断片が十分に重なる時だけ同じ出来事とみなす
+  const anchorShared = [...(g.anchors || [])].some((k) => x.anchors?.has(k));
+  if (!anchorShared) return false;
+  const ga = g.grams || new Set(), gb = x.grams || new Set();
+  const gs = [...ga].filter((k) => gb.has(k)).length;
+  return gs >= 4 && gs / Math.max(1, Math.min(ga.size, gb.size)) >= 0.45;
 }
 
 /** Return evidence-linked candidate events, never claims of verified facts. */
@@ -118,7 +143,7 @@ export function buildWorldBrief(signals, { now = Date.now(), rejected = [], term
     if (ageH > 72) continue;
     const url = canonicalUrl(s.url);
     if (!url) continue;
-    const item = { title, category:cat.id, label:cat.label, base:cat.base, words:keywords(title), urlKey:url, source:s.src, url, ts, cves:cveIds(title), cautious:CAUTION.test(title), researchLead, direct:WORLD_ONLY(s.src) };
+    const item = { title, category:cat.id, label:cat.label, base:cat.base, words:keywords(title), grams:grams(title), anchors:anchors(title), urlKey:url, source:s.src, url, ts, cves:cveIds(title), cautious:CAUTION.test(title), researchLead, direct:WORLD_ONLY(s.src) };
     let group = groups.find((g) => sameEvent(g, item));
     if (!group) { group = { ...item, evidence:[], latest:ts }; groups.push(group); }
     if (!group.evidence.some((e) => e.source === item.source && e.url === url)) group.evidence.push({ source:item.source, title, url, ts, kind:item.researchLead ? 'research-artifact' : item.direct ? 'direct-feed' : 'observed-headline' });
