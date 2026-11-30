@@ -23,7 +23,7 @@ const BROWSER_UA =
 /**
  * 取得ヘルパ：タイムアウトは呼び出し元の締切と個別上限の小さい方
  * @param {string} url
- * @param {{deadline:number, ua?:string, method?:string, body?:any, accept?:string, timeout?:number}} o
+ * @param {{deadline:number, ua?:string, method?:string, body?:any, accept?:string, timeout?:number, headers?:Record<string,string>}} o
  */
 async function get(url, o) {
   const left = o.deadline - Date.now();
@@ -41,6 +41,7 @@ async function get(url, o) {
         Accept: o.accept || 'application/json, application/xml;q=0.9, */*;q=0.5',
         'Accept-Language': 'ja,en;q=0.8',
         ...(o.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(o.headers || {}),
       },
       body: o.body ? JSON.stringify(o.body) : undefined,
     });
@@ -185,43 +186,56 @@ export const REDDIT_SUBS = [
   'ExplainTheJoke', 'OnlineCulture', 'youngpeopleyoutube', 'starterpacks',
 ];
 
+/**
+ * Reddit をサブレ単位で取る（複数サブレ連結の URL は 1 つでも消えたサブレがあると全体が 404 になるため）。
+ * JSON → old.reddit JSON → RSS の順に試し、取れたサブレだけを返す。全滅した時だけ失敗にする。
+ * AI Pulse（ai/sources.js）も同じ関数を使う。
+ * @returns {Promise<{posts:Array<object>, failed:string[]}>}
+ */
+export async function fetchRedditSubs(subs, ctx, { sort = 'rising', limit = 25, t = '' } = {}) {
+  const q = `limit=${limit}&raw_json=1${t ? `&t=${t}` : ''}`;
+  const one = (sub) =>
+    firstOk(
+      [
+        `https://www.reddit.com/r/${sub}/${sort}.json?${q}`,
+        `https://old.reddit.com/r/${sub}/${sort}.json?${q}`,
+        `https://www.reddit.com/r/${sub}/${sort}/.rss?limit=${limit}${t ? `&t=${t}` : ''}`,
+      ],
+      async (url) => {
+        if (url.includes('.rss')) {
+          const items = parseFeed(await getText(url, { ...ctx, ua: BROWSER_UA, timeout: 5000 }));
+          if (!items.length) throw new Error('empty rss');
+          return items.map((i, idx) => ({ id: i.link, title: i.title, permalink: i.link.replace(/^https?:\/\/[^/]+/, ''), score: 0, rank: idx, n: items.length, created_utc: (parseDate(i.date) || now()) / 1000, subreddit: sub }));
+        }
+        const data = await getJson(url, { ...ctx, ua: BROWSER_UA, timeout: 5000 });
+        const list = (data?.data?.children ?? []).map((c) => c.data).filter(Boolean);
+        if (!list.length) throw new Error('empty');
+        return list;
+      },
+    ).then((posts) => ({ sub, posts }));
+  const settled = await Promise.allSettled(subs.map(one));
+  const posts = [];
+  const failed = [];
+  settled.forEach((r, i) => (r.status === 'fulfilled' ? posts.push(...r.value.posts) : failed.push(subs[i])));
+  if (!posts.length) throw new Error(`all subreddits failed (${settled.find((r) => r.status === 'rejected')?.reason?.message || 'empty'})`);
+  return { posts, failed };
+}
+
 async function reddit(ctx) {
-  const multi = REDDIT_SUBS.join('+');
-  return firstOk(
-    [
-      `https://www.reddit.com/r/${multi}/rising.json?limit=100&raw_json=1`,
-      `https://old.reddit.com/r/${multi}/rising.json?limit=100&raw_json=1`,
-      `https://www.reddit.com/r/${multi}/rising/.rss?limit=100`,
-    ],
-    async (url) => {
-      if (url.includes('.rss')) {
-        const items = parseFeed(await getText(url, { ...ctx, ua: BROWSER_UA }));
-        if (!items.length) throw new Error('empty rss');
-        return items.map((i) => ({
-          kind: 'post',
-          text: i.title,
-          url: i.link,
-          score: 0,
-          ts: parseDate(i.date) || now(),
-          ctx: (i.link.match(/\/r\/([^/]+)/) || [])[1] || '',
-        }));
-      }
-      const data = await getJson(url, ctx);
-      const children = data?.data?.children ?? [];
-      if (!children.length) throw new Error('empty');
-      return children
-        .map((c) => c.data)
-        .filter((d) => d && !d.over_18 && !d.stickied)
-        .map((d) => ({
-          kind: 'post',
-          text: d.title,
-          url: `https://www.reddit.com${d.permalink}`,
-          score: num(d.score) + num(d.num_comments) * 2,
-          ts: num(d.created_utc) * 1000 || now(),
-          ctx: `r/${d.subreddit}`,
-        }));
-    },
-  );
+  const { posts, failed } = await fetchRedditSubs(REDDIT_SUBS, ctx, { sort: 'rising', limit: 25 });
+  const seen = new Set();
+  const out = posts
+    .filter((d) => !d.over_18 && !d.stickied && d.title && !seen.has(d.permalink) && seen.add(d.permalink))
+    .map((d) => ({
+      kind: 'post',
+      text: d.title,
+      url: d.permalink?.startsWith('http') ? d.permalink : `https://www.reddit.com${d.permalink}`,
+      score: num(d.score) + num(d.num_comments) * 2,
+      ts: num(d.created_utc) * 1000 || now(),
+      ctx: `r/${d.subreddit}`,
+    }));
+  if (failed.length) out.partial = `取れなかったサブレ: ${failed.join(', ')}`;
+  return out;
 }
 
 /* =====================================================================
@@ -230,8 +244,8 @@ async function reddit(ctx) {
 async function hackernews(ctx) {
   const since = Math.floor((now() - 36 * 3.6e6) / 1000);
   const [front, show] = await Promise.allSettled([
-    getJson('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=60', ctx),
-    getJson(`https://hn.algolia.com/api/v1/search_by_date?tags=(story,show_hn)&numericFilters=points>15,created_at_i>${since}&hitsPerPage=60`, ctx),
+    getJson('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=60', { ...ctx, timeout: 11000 }),
+    getJson(`https://hn.algolia.com/api/v1/search_by_date?tags=(story,show_hn)&numericFilters=points>15,created_at_i>${since}&hitsPerPage=60`, { ...ctx, timeout: 11000 }),
   ]);
   const seen = new Set();
   const out = [];
@@ -416,15 +430,37 @@ async function hatena(ctx) {
  * 12) ニコニコ動画 毎時ランキング — 日本のネット文化の震源
  * =================================================================== */
 async function niconico(ctx) {
-  const xml = await getText('https://www.nicovideo.jp/ranking/genre/all?term=hour&rss=2.0&lang=ja-jp', { ...ctx, ua: BROWSER_UA });
-  const items = parseFeed(xml);
-  if (!items.length) throw new Error('empty');
-  return items.map((i, idx) => ({
+  // 1) 旧来の RSS（空を返すようになったため、空なら次へ）
+  try {
+    const xml = await getText('https://www.nicovideo.jp/ranking/genre/all?term=hour&rss=2.0&lang=ja-jp', { ...ctx, ua: BROWSER_UA, timeout: 5000 });
+    const items = parseFeed(xml);
+    if (items.length) {
+      return items.map((i, idx) => ({
+        kind: 'post',
+        text: i.title.replace(/^第\d+位[：:]\s*/, ''),
+        url: i.link,
+        score: Math.max(1, 100 - idx),
+        ts: parseDate(i.date) || now(),
+        ctx: 'ニコ動 毎時',
+      }));
+    }
+  } catch {
+    /* 次の手段へ */
+  }
+  // 2) 公式 Web が使っているランキング API（キー不要・フロント識別ヘッダが必要）
+  const data = await getJson('https://nvapi.nicovideo.jp/v1/ranking/genre/all?term=hour', {
+    ...ctx,
+    ua: BROWSER_UA,
+    headers: { 'X-Frontend-Id': '6', 'X-Frontend-Version': '0' },
+  });
+  const items = data?.data?.items ?? [];
+  if (!items.length) throw new Error('empty (rss & api)');
+  return items.slice(0, 100).map((v, idx) => ({
     kind: 'post',
-    text: i.title.replace(/^第\d+位[：:]\s*/, ''),
-    url: i.link,
-    score: Math.max(1, 100 - idx),
-    ts: parseDate(i.date) || now(),
+    text: v.title,
+    url: `https://www.nicovideo.jp/watch/${v.id}`,
+    score: num(v.count?.view) + num(v.count?.comment) * 3 + num(v.count?.mylist) * 10 || Math.max(1, 100 - idx),
+    ts: parseDate(v.registeredAt) || now(),
     ctx: 'ニコ動 毎時',
   }));
 }

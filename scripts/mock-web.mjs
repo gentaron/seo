@@ -131,6 +131,8 @@ export function makeMockFetch({ base = Date.now() } = {}) {
         })),
       );
     }
+    if (u.includes('reddit.com/r/whennews')) return new Response('banned', { status: 404 }); // 消えたサブレ
+    if (u.includes('reddit.com') && !/\/r\/(OutOfTheLoop|GenZ|teenagers)\//.test(u)) return ok({ data: { children: [] } });
     if (u.includes('reddit.com')) {
       const children = [];
       for (const w of enLive) {

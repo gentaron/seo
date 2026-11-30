@@ -179,7 +179,9 @@ function trimStops(words) {
 export function extractFromSignal(sig) {
   const found = [];
   for (const term of sig.terms ?? []) found.push({ t: term.t, w: term.w ?? 1, explicit: true });
-  if (sig.kind === 'post' || (sig.kind === 'topic' && sig.src === 'github')) {
+  // GitHub はリポジトリ名とトピック（terms）だけを使う。説明文を n-gram で刻むと
+  // 「x64 portable workspace」「portable workspace configuration」…のような断片が別々のトレンドになるため
+  if (sig.kind === 'post') {
     const text = String(sig.text ?? '');
     for (const m of text.matchAll(RE_HASHTAG)) found.push({ t: m[1], w: 1, explicit: true });
     for (const m of text.matchAll(RE_BRACKET)) found.push({ t: m[1], w: 0.9 });
@@ -241,6 +243,36 @@ export function mineCandidates(signals) {
   }
 
   pruneSubsumed(cands);
+  pruneShingles(cands);
+  return cands;
+}
+
+/**
+ * 同じ投稿群からしか出てこない、語の重なった断片の連鎖を 1 つにまとめる
+ * 例：「Windows x64 portable」「x64 portable workspace」「portable workspace configuration」が
+ *     全部まったく同じ投稿にしか出ていない → 最も重い 1 つだけ残す
+ */
+export function pruneShingles(cands) {
+  const groups = new Map();
+  for (const c of cands.values()) {
+    if (c.explicit || !/\s/.test(c.display)) continue;
+    const sig = [...new Set(c.hits.map((h) => h.i))].sort((a, b) => a - b).join(',');
+    if (!groups.has(sig)) groups.set(sig, []);
+    groups.get(sig).push(c);
+  }
+  const words = (c) => new Set(normKey(c.display).split(' '));
+  const weight = (c) => c.hits.reduce((a, h) => a + h.w, 0) + normKey(c.display).split(' ').length * 0.01;
+  for (const list of groups.values()) {
+    if (list.length < 2) continue;
+    list.sort((a, b) => weight(b) - weight(a));
+    const kept = [];
+    for (const c of list) {
+      const w = words(c);
+      const overlaps = kept.some((k) => [...words(k)].some((x) => w.has(x)));
+      if (overlaps) cands.delete(c.key);
+      else kept.push(c);
+    }
+  }
   return cands;
 }
 

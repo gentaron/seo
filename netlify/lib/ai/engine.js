@@ -114,6 +114,57 @@ export function scoreSignals(signals, sourceMap, now) {
 }
 
 /* ---------------------------------------------------------------------
+ * 1.5) エンティティ自体が属するテーマ（見出しの語彙に頼らない）
+ *      ChatGPT や Claude の見出しに「frontier」などの語は出ないので、
+ *      見出しの正規表現だけだとテーマが空になり、フロンティアモデルが過小評価されていた
+ * ------------------------------------------------------------------- */
+const FAMILY_THEME = {
+  gpt: ['frontier'], 'openai-o': ['frontier'], claude: ['frontier'], gemini: ['frontier'], grok: ['frontier'],
+  deepseek: ['open', 'frontier'], qwen: ['open'], kimi: ['open', 'agents'], glm: ['open'], minimax: ['open'], gemma: ['open'],
+  llama: ['open'], mistral: ['open'], phi: ['open'], nemotron: ['open'], sora: ['media'], veo: ['media'], kling: ['media'], flux: ['media', 'open'],
+};
+const ID_THEME = {
+  openai: ['frontier'], anthropic: ['frontier'], 'google-deepmind': ['frontier'], xai: ['frontier'], 'meta-ai': ['frontier', 'open'],
+  chatgpt: ['frontier'], claude: ['frontier'], gemini: ['frontier'], grok: ['frontier'], 'apple-intelligence': ['frontier'],
+  'claude-code': ['coding', 'agents'], codex: ['coding', 'agents'], 'gemini-cli': ['coding', 'agents'], antigravity: ['coding', 'agents'],
+  copilot: ['coding'], cursor: ['coding'], windsurf: ['coding'], kiro: ['coding'], devin: ['coding', 'agents'], replit: ['coding'],
+  lovable: ['coding'], v0: ['coding'], bolt: ['coding'], cline: ['coding', 'open'], aider: ['coding', 'open'], opencode: ['coding', 'open'], openhands: ['coding', 'open'],
+  'vibe-coding': ['coding'], 'context-engineering': ['coding', 'agents'],
+  'ai-agents': ['agents'], mcp: ['agents'], a2a: ['agents'], 'agent-skills': ['agents'], 'computer-use': ['agents'], manus: ['agents'], genspark: ['agents'],
+  n8n: ['agents'], dify: ['agents'], langchain: ['agents', 'open'], llamaindex: ['agents', 'open'], crewai: ['agents', 'open'], 'chatgpt-atlas': ['agents'],
+  quantization: ['open'], moe: ['open', 'research'], 'small-models': ['open'], distillation: ['open', 'research'], 'gpt-oss': ['open'],
+  ollama: ['open'], llamacpp: ['open'], vllm: ['open', 'infra'], sglang: ['open', 'infra'], lmstudio: ['open'], mlx: ['open'], comfyui: ['open', 'media'],
+  huggingface: ['open'], 'stable-diffusion': ['open', 'media'], whisper: ['open', 'media'],
+  rl: ['research'], reasoning: ['research', 'frontier'], 'world-models': ['research', 'robotics'], 'diffusion-llm': ['research'], 'synthetic-data': ['research'],
+  agi: ['frontier', 'policy'], 'ai-safety': ['policy'], 'ai-act': ['policy'], 'ai-copyright': ['policy'], deepfake: ['policy', 'media'], 'ai-bubble': ['money'],
+  humanoid: ['robotics'], 'physical-ai': ['robotics'], 'tesla-optimus': ['robotics'], figure: ['robotics'], unitree: ['robotics'], waymo: ['robotics'],
+  'ai-glasses': ['robotics'], sora: ['media'], midjourney: ['media'], runway: ['media'], suno: ['media'], elevenlabs: ['media'], 'nano-banana': ['media'],
+  'scale-ai': ['money'], softbank: ['money', 'infra'], stargate: ['infra', 'money'],
+};
+const CAT_THEME = { infra: ['infra'], policy: ['policy'], opensource: ['open'], research: ['research'], agent: ['agents'] };
+
+export function entityThemes(e) {
+  const fam = String(e.id).split(':')[0];
+  if (FAMILY_THEME[fam] && String(e.id).includes(':')) return FAMILY_THEME[fam];
+  if (ID_THEME[e.id]) return ID_THEME[e.id];
+  if (e.kind === 'repo') return ['open'];
+  if (e.kind === 'paper') return ['research'];
+  if (e.kind === 'model') return ['open'];
+  return CAT_THEME[e.cat] || [];
+}
+
+/** 同じ記事・同じ話の言い換えを 1 つの “話” にまとめるためのキー */
+function storyKey(s) {
+  const t = String(s.text || '')
+    .normalize('NFKC')
+    .toLowerCase()
+    .replace(/^(?:\[[^\]]*\]|【[^】]*】)\s*/, '')
+    .replace(/[^\p{L}\p{N}]/gu, '')
+    .slice(0, 36);
+  return t.length >= 12 ? t : `${s.src}|${s.url}`;
+}
+
+/* ---------------------------------------------------------------------
  * 2) 成果物名（リポジトリ・モデル・論文）の正規化と動的照合
  * ------------------------------------------------------------------- */
 const COMMON = new Set(
@@ -121,7 +172,8 @@ const COMMON = new Set(
   awesome skills skill prompts prompt notes web browser search editor studio lab labs hub kit sdk cli bot bots
   image video audio voice music assistant gpt open free mini nano base instruct preview release test data dataset
   system framework engine platform project template starter example examples playground benchmark eval evals
-  research paper papers learning deep machine vision language speech text world mcp rag memory workflow flow`.split(/\s+/),
+  research paper papers learning deep machine vision language speech text world mcp rag memory workflow flow
+  leaderboard leaderboards arena dashboard tracker tutorial tutorials course guide list lists collection`.split(/\s+/),
 );
 
 /** “Qwen3-VL-8B-Instruct-GGUF” → “Qwen3-VL”、“VibeVoice-1.5B” → “VibeVoice” */
@@ -252,10 +304,21 @@ export function analyzeAi({ signals, sourceMap, ledger = {}, now = Date.now() })
     const add = (id, w) => mentions.set(id, Math.max(mentions.get(id) || 0, w));
     if (s.link) add(s.link, 1);
 
-    const titleEnts = s.isAi ? extractEntities(s.text, { aiContext: s.ctxTitle || s.native }) : [];
+    // 成果物（リポジトリ・モデル・Spaces・製品）は名前だけを “見出し” として扱う。
+    // 説明文で「Claude Code 対応」と書いてあるだけのリポジトリの星を Claude Code に付けないため
+    const isArt = s.art && s.art.type !== 'paper';
+    const headText = isArt ? `${s.art.name} ${String(s.art.name).replace(/[-_]+/g, ' ')}` : s.text;
+    const titleEnts = s.isAi ? extractEntities(headText, { aiContext: s.ctxTitle || s.native }) : [];
     for (const e of titleEnts) {
       touch(e.id, { name: e.name, cat: e.cat, org: e.org, kind: 'entity' });
       add(e.id, s.link && s.link !== e.id ? 0.55 : 1);
+    }
+    if (isArt && s.isAi) {
+      const blurb = String(s.text).split(' — ').slice(1).join(' — ');
+      for (const e of blurb ? extractEntities(blurb, { aiContext: true }) : []) {
+        touch(e.id, { name: e.name, cat: e.cat, org: e.org, kind: 'entity' });
+        add(e.id, 0.3);
+      }
     }
     if (s.isAi && !s.strict && s.desc) {
       for (const e of extractEntities(s.desc, { aiContext: true })) {
@@ -268,7 +331,7 @@ export function analyzeAi({ signals, sourceMap, ledger = {}, now = Date.now() })
       for (const m of `${s.text} ${s.desc || ''}`.matchAll(dynRx)) {
         const key = m[1].toLowerCase().replace(/[-_ ]/g, '');
         const hit = dynList.find(([b]) => b.replace(/[-_ ]/g, '') === key);
-        if (hit && hit[1] !== s.link) add(hit[1], m.index < s.text.length ? 0.9 : 0.4);
+        if (hit && hit[1] !== s.link) add(hit[1], m.index < (isArt ? String(s.art.name).length : s.text.length) ? 0.9 : 0.35);
       }
     }
     if (!s.strict && !s.art) {
@@ -308,12 +371,24 @@ export function analyzeAi({ signals, sourceMap, ledger = {}, now = Date.now() })
       seen.add(k);
       return true;
     });
+    // 同じ話（同じ記事の転載・共有、同じ見出し）は 1 本として数える：
+    // 最も強いものだけ満額、残りは 0.35 倍。層の広がりも “その層が独自に持つ話” がある時だけ数える
+    hits.sort((a, b) => b.s.strength * b.w - a.s.strength * a.w);
+    const storyOf = new Map();
+    for (const h of hits) {
+      const k = storyKey(h.s);
+      h.w0 = h.w;
+      h.lead = !storyOf.has(k) && h.w >= 0.5;
+      if (!storyOf.has(k)) storyOf.set(k, h);
+      else h.w *= 0.35;
+    }
     const famAgg = {};
-    for (const { s, w } of hits) {
+    for (const { s, w, lead } of hits) {
       const v = clamp(s.strength * w, 0, 0.95);
-      famAgg[s.fam] = famAgg[s.fam] || { miss: 1, n: 0 };
+      famAgg[s.fam] = famAgg[s.fam] || { miss: 1, n: 0, lead: false };
       famAgg[s.fam].miss *= 1 - v;
       famAgg[s.fam].n += 1;
+      famAgg[s.fam].lead ||= lead;
     }
     let A = 0;
     const famScore = {};
@@ -322,9 +397,10 @@ export function analyzeAi({ signals, sourceMap, ledger = {}, now = Date.now() })
       famScore[fam] = r2(f);
       A += (FAMILY[fam]?.w ?? 0.5) * f;
     }
-    const breadth = Object.values(famScore).filter((f) => f >= 0.05).length;
+    const breadth = Object.entries(famScore).filter(([fam, f]) => f >= 0.05 && (famAgg[fam].lead || f >= 0.2)).length || 1;
     const srcs = [...new Set(hits.map(({ s }) => s.src))];
-    const n = hits.length;
+    // 証拠の量 = 独立した話の数（同じ記事の共有は 1 本）。説明文で触れられただけの弱い言及は 0.5 本
+    const n = [...storyOf.values()].reduce((a, h) => a + (h.w >= 0.5 ? 1 : 0.5), 0);
 
     // 勢い（z 値）
     const prev = prevEnts[e.id];
@@ -334,7 +410,8 @@ export function analyzeAi({ signals, sourceMap, ledger = {}, now = Date.now() })
     } else if (prev) {
       z = clamp((A - prev.mu) / 0.2, -2, 3);
     } else if (warm) {
-      z = clamp(A / 0.18, 0, 3); // それまで一度も観測されていなかったのに今回出てきた
+      // それまで一度も観測されていなかったのに今回出てきた。ただし独立した話が少ないうちは控えめに
+      z = clamp(A / 0.18, 0, 3) * Math.min(1, n / 3);
     } else {
       // 立ち上げ直後：シグナル自体の新しさで代用（12h 以内の比率）
       const fresh = hits.filter(({ s }) => now - (s.ts || now) < 12 * H).length / n;
@@ -356,14 +433,27 @@ export function analyzeAi({ signals, sourceMap, ledger = {}, now = Date.now() })
       umbrella *
       emergingDamp;
 
-    rows.push({ e, hits, famScore, A, breadth, srcs, n, z, raw, first, isNewToLedger });
+    rows.push({ e, hits, famScore, A, breadth, srcs, n: Math.round(n * 10) / 10, z, raw, first, isNewToLedger, umbrella });
   }
   rows.sort((a, b) => b.raw - a.raw);
   const maxRaw = rows[0]?.raw || 1;
 
   // ---- テーマ
+  // ① エンティティの熱量をそのテーマへ（複数テーマなら等分）
+  // ② どのエンティティにも結びつかない見出しは、語彙の正規表現でテーマへ
+  const rowThemes = new Map();
+  for (const row of rows) {
+    const set = new Set(entityThemes(row.e));
+    const cnt = {};
+    for (const { s } of row.hits) for (const th of s.themes || []) cnt[th] = (cnt[th] || 0) + 1;
+    for (const [th, c] of Object.entries(cnt)) if (c / row.hits.length >= 0.25) set.add(th);
+    rowThemes.set(row.e.id, [...set]);
+  }
+  const linked = new Set();
+  for (const row of rows) for (const { s } of row.hits) linked.add(s);
   const themeAgg = {};
   for (const s of ai) {
+    if (linked.has(s)) continue;
     for (const th of s.themes || []) {
       themeAgg[th] = themeAgg[th] || {};
       themeAgg[th][s.fam] = (themeAgg[th][s.fam] || 0) + s.strength;
@@ -372,9 +462,15 @@ export function analyzeAi({ signals, sourceMap, ledger = {}, now = Date.now() })
   const themeRaw = Object.fromEntries(
     Object.entries(themeAgg).map(([th, fams]) => [
       th,
-      Object.entries(fams).reduce((acc, [fam, v]) => acc + (FAMILY[fam]?.w ?? 0.5) * Math.log1p(v * 2), 0),
+      0.5 * Object.entries(fams).reduce((acc, [fam, v]) => acc + (FAMILY[fam]?.w ?? 0.5) * Math.log1p(v * 2), 0),
     ]),
   );
+  for (const row of rows) {
+    const ths = rowThemes.get(row.e.id);
+    if (!ths.length) continue;
+    const share = (row.A * row.umbrella) / ths.length;
+    for (const th of ths) themeRaw[th] = (themeRaw[th] || 0) + share;
+  }
 
   // ---- 出力（上位）と台帳更新
   const prevRanks = ledger.ranks || {};
@@ -382,13 +478,7 @@ export function analyzeAi({ signals, sourceMap, ledger = {}, now = Date.now() })
     const { e, hits, famScore } = row;
     const hype = Math.max(1, Math.round(100 * (row.raw / maxRaw) ** 0.75));
     const name = pickName(e);
-    const themeCount = {};
-    for (const { s } of hits) for (const th of s.themes || []) themeCount[th] = (themeCount[th] || 0) + 1;
-    const themes = Object.entries(themeCount)
-      .filter(([, c]) => c / hits.length >= 0.25)
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3)
-      .map(([th]) => th);
+    const themes = (rowThemes.get(e.id) || []).slice(0, 3);
     const ev = [...hits]
       .sort((a, b) => b.s.strength * b.w - a.s.strength * a.w)
       .filter((h, k, arr) => arr.findIndex((x) => x.s.url === h.s.url) === k)
@@ -494,7 +584,15 @@ const kfmt = (v) => (v >= 10000 ? `${(v / 10000).toFixed(v >= 100000 ? 0 : 1)}�
 
 export function factsOf(hits) {
   const by = {};
-  for (const { s } of hits) (by[s.src] = by[s.src] || []).push(s);
+  let mentions = 0;
+  for (const h of hits) {
+    // 説明文で触れられただけの弱い言及は、その媒体の数字（星・票・件数）に混ぜない
+    if ((h.w0 ?? h.w) < 0.5) {
+      if (h.s.src === 'github') mentions += 1;
+      continue;
+    }
+    (by[h.s.src] = by[h.s.src] || []).push(h.s);
+  }
   const facts = [];
   const push = (fam, label, weight) => facts.push({ fam, label, w: weight });
   const max = (list, f) => Math.max(0, ...list.map(f));
@@ -504,6 +602,7 @@ export function factsOf(hits) {
     const best = by.github.reduce((a, b) => ((b.stars || 0) > (a.stars || 0) ? b : a));
     push('code', by.github.length > 1 ? `GitHub 新興リポジトリ ${by.github.length}件・最大 ★${kfmt(best.stars || 0)}` : `GitHub ★${kfmt(best.stars || 0)}（1日あたり +${kfmt(best.vel || 0)}）`, 3);
   }
+  if (!by.github && mentions) push('code', `GitHub 関連リポジトリ ${mentions}件（説明文で言及）`, 1);
   if (by.hfmodels) push('models', `Hugging Face トレンド ${Math.min(...by.hfmodels.map((s) => (s.rank ?? 99) + 1))}位${by.hfmodels.length > 1 ? `・関連 ${by.hfmodels.length}モデル` : ''}`, 4);
   if (by.hfspaces) push('models', `HF Spaces トレンド ${Math.min(...by.hfspaces.map((s) => (s.rank ?? 99) + 1))}位`, 2);
   if (by.hfpapers) push('research', `HF Daily Papers ▲${kfmt(max(by.hfpapers, (s) => s.votes || 0))}${by.hfpapers.length > 1 ? `（${by.hfpapers.length}本）` : ''}`, 2.5);
