@@ -14,6 +14,16 @@
 import { lifeStage } from './score.js';
 
 const one = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+
+/**
+ * トークン数の目安（LLM の一般的なトークナイザに近い概算）
+ *   日本語・中国語・記号はおよそ 1 文字 1 トークン、英数字はおよそ 4 文字 1 トークン
+ */
+export function estimateTokens(text) {
+  const t = String(text ?? '');
+  const cjk = (t.match(/[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/g) || []).length;
+  return Math.ceil(cjk + (t.length - cjk) / 4);
+}
 const cut = (s, n) => {
   const t = one(s);
   return t.length > n ? `${t.slice(0, n - 1)}…` : t;
@@ -112,6 +122,10 @@ function head(text, name, seen, n = 64, url, withLinks) {
 }
 
 /* ---------------- グループ ---------------- */
+// 詳細レベル（buildCompact が呼ばれている間だけ有効。純粋な同期処理なので共有しても安全）
+let DETAIL = false;
+const N = (normal, detail) => (DETAIL ? detail : normal);
+
 function radar(snap, now, seen, withLinks) {
   const events = snap?.analysis?.events || [];
   return events.map((e, i) => {
@@ -129,12 +143,13 @@ function aiPulse(ai, now, seen, withLinks) {
     const mv = t.prevRank == null ? '新' : t.prevRank === t.rank ? '' : t.prevRank > t.rank ? `▲${t.prevRank - t.rank}` : `▼${t.rank - t.prevRank}`;
     const facts = (t.facts || []).map((f) => factCode(f.label)).filter(Boolean).join(' ');
     // HF のモデル名・Spaces 名は「数:HF#n」と同じ情報なので見出しからは外す
-    const heads = (t.ev || []).filter((e) => !['hfmodels', 'hfspaces'].includes(e.src)).map((e) => head(e.t, t.name, seen, 42, e.u, withLinks)).filter(Boolean).slice(0, t.rank <= 12 ? 2 : 1);
+    const heads = (t.ev || []).filter((e) => !['hfmodels', 'hfspaces'].includes(e.src)).map((e) => head(e.t, t.name, seen, N(42, 110), e.u, withLinks)).filter(Boolean).slice(0, N(t.rank <= 12 ? 2 : 1, 8));
     lines.push(
       [
         `A${t.rank} ${t.name} H${t.hype}${AI_ST[t.status] || t.status}${mv ? ` ${mv}` : ''}`,
         `${CAT[t.cat] || t.catLabel}${t.org && !String(t.about || '').includes(t.org) ? `/${t.org}` : ''}`,
-        cut(tight(t.about).replace(/。$/, ''), 44),
+        cut(tight(t.about).replace(/。$/, ''), N(44, 200)),
+        DETAIL && t.why ? `なぜ:${tight(t.why)}` : '',
         t.events?.length ? `型:${t.events.map((x) => EV[x] || x).join(',')}` : '',
         `層:${fams}`,
         `z${t.z > 0 ? '+' : ''}${num(t.z)} n${t.n} ${hrs(t.first, now)}${series(t.spark) ? ` 推${series(t.spark)}` : ''}`,
@@ -154,9 +169,9 @@ function trends(snap, lexicon, defs, now, seen, withLinks) {
   return (snap?.terms || []).map((t, i) => {
     const e = lexicon?.[t.k] || {};
     const st = [t.status, ...(t.badges || [])].filter((x, k, a) => a.indexOf(x) === k).map((b) => UC_ST[b] || b).join('');
-    const d = (defs?.[t.k] || []).map((x) => `${cut(ditto(tight(x.text), t.t).replace(/^〃\s*[—:-]\s*/, ''), 70)}(${x.source.startsWith('Urban') ? 'UD' : 'Wp'})${x.example ? `例:${cut(ditto(x.example, t.t), 30)}` : ''}`).join('／');
+    const d = (defs?.[t.k] || []).map((x) => `${cut(ditto(tight(x.text), t.t).replace(/^〃\s*[—:-]\s*/, ''), N(70, 400))}(${x.source.startsWith('Urban') ? 'UD' : 'Wp'})${x.example ? `例:${cut(ditto(x.example, t.t), N(30, 160))}` : ''}`).join('／');
     const srcs = Object.entries(e.srcs || {}).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${src(id)}${n > 1 ? n : ''}`).join(' ') || (t.srcs || []).map(src).join(' ');
-    const samples = ((e.samples?.length ? e.samples : t.samples) || []).map((s) => head(s.x, t.t, seen, 42, s.u, withLinks)).filter(Boolean).slice(0, i < 12 ? 2 : 1);
+    const samples = ((e.samples?.length ? e.samples : t.samples) || []).map((s) => head(s.x, t.t, seen, N(42, 110), s.u, withLinks)).filter(Boolean).slice(0, N(i < 12 ? 2 : 1, 8));
     return [
       `T${i + 1} ${t.t} ${t.score} ${st} ${t.lang} ${Math.round((t.vel || 0) * 100)}% ${hrs(t.first, now)}${t.hl != null ? ` 半${Math.round(t.hl)}h` : ''}`,
       d ? `意:${d}` : '',
@@ -171,17 +186,31 @@ function trends(snap, lexicon, defs, now, seen, withLinks) {
 function lexiconLines(lexicon, snap, defs, now) {
   const inTrends = new Set((snap?.terms || []).map((t) => t.k));
   const rows = Object.values(lexicon || {}).filter((e) => !inTrends.has(e.k)).sort((a, b) => b.last - a.last || b.peak - a.peak);
-  if (!rows.length) return [];
-  // 状態ごとにまとめ、1 語 = 「語 最高/回数」で詰める
-  const by = {};
-  for (const e of rows) (by[lifeStage(e, now)] ||= []).push(`${e.t} ${e.peak}/${e.runs}${defs?.[e.k]?.[0] ? `「${cut(defs[e.k][0].text, 40)}」` : ''}`);
-  return Object.entries(by).map(([st, list]) => `大全${STAGE[st]}(${list.length}):${list.join('、')}`);
+  // 状態ごとに 40 語ずつの行に。1 語 = 「語 最高/回数」（意味があれば短く添える）
+  const by = { alive: [], newborn: [], fading: [], dead: [] };
+  for (const e of rows) {
+    if (DETAIL) {
+      const srcs = Object.entries(e.srcs || {}).sort((a, b) => b[1] - a[1]).map(([id, n]) => `${src(id)}${n > 1 ? n : ''}`).join(' ');
+      const tr = series((e.hist || []).map((h) => h[1]));
+      const ex = (e.samples || []).map((x) => cut(ditto(x.x, e.t), 80)).filter((x) => x !== '〃').slice(0, 2);
+      by[lifeStage(e, now)].push(`${e.t} ${e.lang} 最${e.peak} ${e.runs}回 ス${Math.round((e.slang || 0) * 100)} 初${hrs(e.first, now)} 終${hrs(e.last, now)}${tr ? ` 推${tr}` : ''} 源:${srcs}${defs?.[e.k]?.[0] ? ` 意:${cut(defs[e.k][0].text, 200)}` : ''}${ex.length ? ` 例:${ex.join('／')}` : ''}`);
+    } else by[lifeStage(e, now)].push(`${e.t} ${e.peak}/${e.runs}${defs?.[e.k]?.[0] ? `「${cut(defs[e.k][0].text, 40)}」` : ''}`);
+  }
+  const out = { live: [], dead: [] };
+  for (const st of ['alive', 'newborn', 'fading', 'dead']) {
+    const list = by[st];
+    const step = DETAIL ? 1 : 40;
+    for (let i = 0; i < list.length; i += step) {
+      (st === 'dead' || st === 'fading' ? out.dead : out.live).push(DETAIL ? `L${STAGE[st]} ${list[i]}` : `大全${STAGE[st]}${i ? '…' : `(${list.length})`}:${list.slice(i, i + 40).join('、')}`);
+    }
+  }
+  return out;
 }
 
 function rawLines(snap, seen, withLinks) {
   const out = [];
   for (const s of snap?.sources || []) {
-    const list = (snap?.streams?.[s.id] || []).map((x) => head(x.x, '', seen, 42, x.u, withLinks)).filter(Boolean);
+    const list = (snap?.streams?.[s.id] || []).map((x) => head(x.x, '', seen, N(42, 110), x.u, withLinks)).filter(Boolean);
     if (list.length) out.push(`生${src(s.id)}:${list.join('／')}`);
   }
   return out;
@@ -191,12 +220,13 @@ function rawLines(snap, seen, withLinks) {
  * @returns {{text:string, groups:Record<string,string>, items:Record<string,string>}}
  *   items のキーはオールコピーの項目 ID（radar-1 / ai-1 / trend-1 …）と一致
  */
-export function buildCompact({ ai, snap, lexicon, meta, defs = {}, now = Date.now(), withLinks = false }) {
+export function buildCompact({ ai, snap, lexicon, meta, defs = {}, now = Date.now(), withLinks = false, budget = Infinity, detail = false }) {
+  DETAIL = detail;
   const seen = makeSeen();
   const R = radar(snap, now, seen, withLinks);
   const A = aiPulse(ai, now, seen, withLinks);
   const T = trends(snap, lexicon, defs, now, seen, withLinks);
-  const L = lexiconLines(lexicon, snap, defs, now);
+  const Lx = lexiconLines(lexicon, snap, defs, now);
   const W = rawLines(snap, seen, withLinks);
   const tcode = new Map((snap?.terms || []).map((t, i) => [t.t, `T${i + 1}`]));
   const H = (meta?.history || []).map((r) => `-${hrs(r.at, now)}:${r.top.slice(0, 5).map((x) => tcode.get(x) || x).join(',')}`);
@@ -207,22 +237,47 @@ export function buildCompact({ ai, snap, lexicon, meta, defs = {}, now = Date.no
   const legend = [
     `#UC×AIPulse ${t0}JST 自動推定・真偽未検証`,
     '凡例 R=重要情報(影=影響度 優=発見優先) A=AI(H=Hype/首位100 ↑→↓=上昇定着失速 ▲▼前回比 新=初登場 z=勢い n=信号数) T=SNS(スコア 状態:誕騰拡再失ス 伸び率) 時間=初観測から h/m/d 推=始→最大→今(最大=今なら始→今・平坦は省略) 〃=項目名',
-    '層 コ=コミュ G=GitHub モ=HF 研=論文 報=海外報道 日=日本 P=PH 検=検索 | 源 HN Rd=Reddit GH HF HFs HFp GN=GNews 媒=テック誌 はて Zn Qi Wp GT=Gトレンド Bs Ms Mk UD KYM Lm ニコ | 型 発表比較公開試用資金規制安全料金賛否提携人事研究 | 台=台帳(生活衰死 回 最高 ス=スラング度) 意=意味 例=用例 見=見出し 数=根拠',
+    '層 コ=コミュ G=GitHub モ=HF 研=論文 報=海外報道 日=日本 P=PH 検=検索 | 源 HN Rd=Reddit GH HF HFs HFp GN=GNews 媒=テック誌 はて Zn Qi Wp GT=Gトレンド Bs Ms Mk UD KYM Lm ニコ | 型 発表比較公開試用資金規制安全料金賛否提携人事研究 | 台=台帳(生活衰死 回 最高 ス=スラング度) 意=意味 例=用例 見=見出し 数=根拠 L=大全1語(最=最高 回 ス 初/終=初観測/最終観測)',
   ].join('\n');
 
-  const groups = {
-    radar: R.length ? `■重要情報レーダー\n${R.join('\n')}` : '',
-    ai: A.length ? `■AI Pulse\n${A.join('\n')}` : '',
-    trends: T.length ? `■SNSトレンド\n${T.join('\n')}` : '',
-    lexicon: L.length ? `■スラング大全(トレンド以外)\n${L.join('\n')}` : '',
-    raw: W.length ? `■生データ(重複除去)\n${W.join('\n')}` : '',
-    history: H.length ? `■過去の上位(何時間前:T番号)\n${H.join(' ')}` : '',
-    sources: S.join('\n'),
-  };
+  // 優先順に詰める：重要情報 → AI → SNS トレンド → 大全（生きている語） → 生データ → 履歴 → 大全（消えかけ・死語） → 観測網
+  const sections = [
+    ['radar', '■重要情報レーダー', R],
+    ['ai', '■AI Pulse', A],
+    ['trends', '■SNSトレンド', T],
+    ['lexicon', '■スラング大全(トレンド以外・最近順)', Lx.live],
+    ['raw', '■生データ(重複除去)', W],
+    ['history', '■過去の上位(何時間前:T番号)', H.length ? [H.join(' ')] : []],
+    ['lexicon', '■スラング大全(消えかけ・死語)', Lx.dead],
+    ['sources', '', S],
+  ];
+  let used = estimateTokens(legend);
+  let truncated = 0;
+  const kept = {};
+  const out = [legend];
+  for (const [id, title, lines] of sections) {
+    if (!lines.length) continue;
+    const take = [];
+    for (const line of lines) {
+      const cost = estimateTokens(line) + 1;
+      if (used + cost > budget) {
+        truncated += 1;
+        continue;
+      }
+      used += cost;
+      take.push(line);
+    }
+    if (!take.length) continue;
+    const block = `${title ? `${title}\n` : ''}${take.join('\n')}`;
+    out.push(block);
+    kept[id] = kept[id] ? `${kept[id]}\n${block}` : block;
+  }
+  if (truncated) out.push(`#予算(約${Math.round(budget / 10000)}万トークン)を超える ${truncated} 行は省略（優先度の低い順：死語・生データ・履歴から）`);
   const items = {};
   R.forEach((l, i) => (items[`radar-${i + 1}`] = l));
   (ai?.top || []).forEach((t, i) => (items[`ai-${t.rank}`] = A[i]));
   T.forEach((l, i) => (items[`trend-${i + 1}`] = l));
-  const text = `${legend}\n${Object.values(groups).filter(Boolean).join('\n')}\n`;
-  return { legend, text, groups, items };
+  const text = `${out.join('\n')}\n`;
+  DETAIL = false;
+  return { legend, text, groups: kept, items, tokens: estimateTokens(text), truncated };
 }

@@ -113,45 +113,65 @@ test('describe：キーワードに「これは何」「なぜいま」が付く
   assert.match(opus.about, /Anthropic/);
 });
 
-test('allcopy：3 つの観測を項目ごとに詳細まで全部書き出す', async () => {
-  const { default: allcopy } = await import('../netlify/functions/allcopy.mjs');
+test('allcopy：画面用は軽い JSON、本文は形式ごとのテキストで返す', async () => {
+  const { default: allcopy, _resetCache } = await import('../netlify/functions/allcopy.mjs');
   const { default: legacy } = await import('../netlify/functions/export.mjs');
   const { runPipeline } = await import('../netlify/lib/pipeline.js');
   await runPipeline({ store, budgetMs: 5000, trigger: 'schedule' });
-  const j = await (await allcopy(req('/api/allcopy'))).json();
+  _resetCache();
+  const res = await allcopy(req('/api/allcopy'));
+  const j = await res.json();
   assert.deepEqual(j.groups.map((g) => g.id), ['radar', 'ai', 'trends', 'lexicon', 'raw', 'history', 'sources']);
+  assert.ok(!('all' in j) && !('compact' in j), '巨大な文字列を JSON に入れない');
+  for (const k of ['compact', 'links', 'detail', 'full']) assert.ok(j.sizes[k].tokens > 0, k);
+  assert.ok(j.sizes.compact.tokens < j.sizes.detail.tokens && j.sizes.detail.tokens < j.sizes.full.tokens);
   const ai = j.groups.find((g) => g.id === 'ai');
   const snap = await store.get('ai-latest');
-  // AI Pulse：ランキング全件が、タップ時の中身（これは何・なぜ・見出し）つきで入る
-  assert.ok(ai.items.filter((i) => i.id.startsWith('ai-') && /^ai-\d+$/.test(i.id)).length === snap.top.length);
-  const first = ai.items[0].md;
-  for (const k of ['これは何: ', 'なぜいま話題: ', '層ごとの熱量: ', '実際に話題になっている見出し:']) assert.ok(first.includes(k), k);
-  // SNS トレンド：意味・台帳・媒体・用例まで入る
+  assert.equal(ai.items.filter((i) => /^ai-\d+$/.test(i.id)).length, snap.top.length);
+  const first = ai.items[0];
+  for (const k of ['これは何: ', 'なぜいま話題: ', '層ごとの熱量: ', '実際に話題になっている見出し:']) assert.ok(first.md.includes(k), k);
+  assert.ok(first.c.startsWith('A1 '), '各項目に圧縮行も付く');
   const tr = j.groups.find((g) => g.id === 'trends').items[0].md;
   for (const k of ['意味・背景', '台帳: ', '出現した媒体: ', '用例（実際の投稿・見出し）:']) assert.ok(tr.includes(k), k);
-  assert.match(tr, /Urban Dictionary|Wikipedia/);
-  // 全文 = 見出し + 全グループ
-  assert.ok(j.all.startsWith('# Undercurrent × AI Pulse オールコピー'));
-  assert.equal(j.chars, j.all.length);
   const md = await allcopy(req('/api/allcopy?format=md'));
   assert.match(md.headers.get('content-type'), /markdown/);
-  assert.equal((await md.text()).length, j.all.length);
+  assert.equal((await md.text()).length, j.sizes.full.chars);
+  const detail = await (await allcopy(req('/api/allcopy?format=detail'))).text();
+  assert.equal(detail.length, j.sizes.detail.chars);
+  assert.ok(detail.includes('なぜ:'), '詳細には「なぜ」の文も入る');
+  assert.equal((await allcopy(req('/api/allcopy?format=nope'))).status, 400);
   assert.equal((await legacy(req('/api/export'))).status, 200);
 });
 
 test('compact：同じ項目を全部残したまま 1/8 以下の文字数', async () => {
   const { default: allcopy } = await import('../netlify/functions/allcopy.mjs');
   const j = await (await allcopy(req('/api/allcopy'))).json();
-  const c = j.compact.text;
-  assert.ok(c.length * 8 < j.all.length, `compact ${c.length} vs full ${j.all.length}`);
+  const c = await (await allcopy(req('/api/allcopy?format=compact'))).text();
+  const links = await (await allcopy(req('/api/allcopy?format=compact&links=1'))).text();
+  assert.ok(c.length * 8 < j.sizes.full.chars, `compact ${c.length} vs full ${j.sizes.full.chars}`);
   assert.ok(!/https?:\/\//.test(c), '圧縮版に URL は含めない');
   const ai = await store.get('ai-latest');
   const snap = await store.get('latest');
   for (const t of ai.top) assert.ok(c.includes(`A${t.rank} ${t.name} H${t.hype}`), `AI ${t.name}`);
   snap.terms.forEach((t, i) => assert.ok(c.includes(`T${i + 1} ${t.t} ${t.score}`), `trend ${t.t}`));
   (snap.analysis?.events || []).forEach((e, i) => assert.ok(c.includes(`R${i + 1} `) && c.includes(e.title), `radar ${e.title}`));
-  assert.ok(j.compact.items['ai-1'].startsWith('A1 '));
-  assert.ok(/<[a-z0-9.-]+\.[a-z]{2,}/.test(j.compactLinks.text), 'リンク版には短縮 URL');
-  const txt = await allcopy(req('/api/allcopy?format=compact'));
-  assert.equal((await txt.text()).length, c.length);
+  assert.ok(/<[a-z0-9.-]+\.[a-z]{2,}/.test(links), 'リンク版には短縮 URL');
+});
+
+test('compact：本番規模（大全 3,500 語）でも全語入り、詳細は 100 万トークン以内', async () => {
+  const { makeStressData } = await import('../scripts/stress-allcopy.mjs');
+  const { buildCompact, estimateTokens } = await import('../netlify/lib/compact.js');
+  const d = makeStressData();
+  const c = buildCompact(d);
+  const detail = buildCompact({ ...d, detail: true, budget: 1_000_000 });
+  assert.ok(estimateTokens(c.text) < 100_000, `compact ${estimateTokens(c.text)}`);
+  assert.ok(estimateTokens(detail.text) <= 1_000_000);
+  // 大全の語（トレンド以外）が 1 語も欠けていない
+  const inTrends = new Set(d.snap.terms.map((t) => t.k));
+  const missing = Object.values(d.lexicon).filter((e) => !inTrends.has(e.k) && !c.text.includes(`${e.t} ${e.peak}/${e.runs}`));
+  assert.equal(missing.length, 0);
+  // 予算を小さくすると、優先度の低いものから省略され、その旨が書かれる
+  const small = buildCompact({ ...d, budget: 20_000 });
+  assert.ok(small.truncated > 0 && small.text.includes('行は省略'));
+  assert.ok(small.text.includes('A1 Model 0'), '最優先の AI は残る');
 });

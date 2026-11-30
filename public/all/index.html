@@ -39,10 +39,11 @@
 
   <div class="ac-mode" role="radiogroup" aria-label="コピーの形式" id="mode">
     <button type="button" role="radio" aria-checked="true" data-mode="compact"><b>圧縮</b><small id="m-compact">—</small></button>
-    <button type="button" role="radio" aria-checked="false" data-mode="links"><b>圧縮＋リンク</b><small id="m-links">—</small></button>
-    <button type="button" role="radio" aria-checked="false" data-mode="full"><b>完全</b><small id="m-full">—</small></button>
+    <button type="button" role="radio" aria-checked="false" data-mode="links"><b>＋リンク</b><small id="m-links">—</small></button>
+    <button type="button" role="radio" aria-checked="false" data-mode="detail"><b>詳細</b><small id="m-detail">—</small></button>
+    <button type="button" role="radio" aria-checked="false" data-mode="md"><b>完全</b><small id="m-md">—</small></button>
   </div>
-  <p class="ac-mode-note" id="mode-note">同じ情報を約 1/10 の文字数に。凡例 1 行＋略号、重複する見出しは 1 回だけ、URL は省略（媒体名は残す）。</p>
+  <p class="ac-mode-note" id="mode-note"></p>
   <details class="ac-preview" id="preview">
     <summary>コピーされる中身を見る</summary>
     <pre id="preview-text"></pre>

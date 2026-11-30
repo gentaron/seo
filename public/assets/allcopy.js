@@ -1,28 +1,41 @@
 /**
- * オールコピー — /api/allcopy の全項目を “詳細まで全部” 並べ、全部・グループ・1 件単位でコピーする
+ * オールコピー — 固まらないコピー
+ *
+ *   - 画面用の JSON は軽い（巨大な文字列を含まない）。コピー本文は形式ごとにテキストで別取得
+ *   - 選んだ形式の本文は先に読み込んでおき、ボタンを押した瞬間にそのまま書き込む（ブラウザ内で組み立てない）
+ *   - カードは 30 件ずつ描画（スラング大全は数千語あるので先頭だけ。コピー本文には全部入る）
+ *   - 「完全」は数百万字になりうるのでダウンロード専用
  */
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const fmt = (n) => Number(n || 0).toLocaleString('ja-JP');
+const man = (n) => (n >= 10000 ? `約${(n / 10000).toFixed(n >= 100000 ? 0 : 1)}万` : `約${fmt(n)}`);
 const COPY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const BATCH = 30;
+const PREVIEW_MAX = 12000;
 
-let data = null;
+const MODES = {
+  compact: { label: '圧縮', url: '/api/allcopy?format=compact', note: '全項目を 1 件 1 行に。凡例＋略号、重複する見出しは 1 回だけ、URL は省略（媒体名は残す）。AI に貼るならこれ。' },
+  links: { label: '圧縮＋リンク', url: '/api/allcopy?format=compact&links=1', note: '圧縮に、根拠・用例の短縮 URL を付けたもの。' },
+  detail: { label: '詳細', url: '/api/allcopy?format=detail', note: '全部の見出し・用例・説明文と、スラング大全の全語の詳細まで。上限 100 万トークン。' },
+  md: { label: '完全', url: '/api/allcopy?format=md', note: '画面の詳細をラベル・URL までそのまま。とても大きいのでダウンロード専用（コピーすると固まるため）。', download: true },
+};
+
+let view = null;
 let query = '';
-let mode = 'compact'; // compact | links | full
+let mode = 'compact';
 try {
-  mode = localStorage.getItem('uc.copymode') || 'compact';
+  const saved = localStorage.getItem('uc.copymode');
+  if (MODES[saved]) mode = saved;
 } catch {
   /* 既定のまま */
 }
-const MODE_NOTE = {
-  compact: '同じ情報を約 1/10 の文字数に。凡例 1 行＋略号、重複する見出しは 1 回だけ、URL は省略（媒体名は残す）。',
-  links: '圧縮版に、根拠・用例の短縮 URL を付けたもの。',
-  full: '画面に並んでいる詳細を、ラベル・URL まですべてそのまま（Markdown）。',
-};
-const pack = () => (mode === 'links' ? data.compactLinks : data.compact);
+const texts = {}; // mode → 本文
+const loading = {}; // mode → Promise
+const shown = {}; // group id → 描画済み件数
 
-/* ---------------- 表示：自前の Markdown（この API が出す書式だけ）を HTML に ---------------- */
+/* ---------------- 自前の Markdown（この API が出す書式だけ）を HTML に ---------------- */
 function inline(text) {
   let h = esc(text);
   h = h.replace(/\[([^\]]+?)\]\((https?:\/\/[^)\s]+)\)/g, (m, t, u) => `<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${t}</a>`);
@@ -30,7 +43,6 @@ function inline(text) {
   h = h.replace(/^([^:：<]{1,18})[:：]\s/, '<span class="k">$1：</span>');
   return h;
 }
-
 function renderMd(md) {
   const lines = md.split('\n').filter((l) => l.trim() && !l.startsWith('#### '));
   let html = '';
@@ -68,27 +80,34 @@ function renderMd(md) {
   return html;
 }
 
-/* ---------------- コピー ---------------- */
-async function copyText(text) {
+/* ---------------- コピー（押した瞬間に書く） ---------------- */
+function copyNow(text) {
+  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text).then(() => true, () => legacyCopy(text));
+  return Promise.resolve(legacyCopy(text));
+}
+function legacyCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
+  document.body.append(ta);
+  ta.select();
+  let ok = false;
   try {
-    await navigator.clipboard.writeText(text);
-    return true;
+    ok = document.execCommand('copy');
   } catch {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.setAttribute('readonly', '');
-    ta.style.cssText = 'position:fixed;top:-1000px;opacity:0';
-    document.body.append(ta);
-    ta.select();
-    let ok = false;
-    try {
-      ok = document.execCommand('copy');
-    } catch {
-      ok = false;
-    }
-    ta.remove();
-    return ok;
+    ok = false;
   }
+  ta.remove();
+  return ok;
+}
+/** まだ本文が届いていない時：iOS でもユーザー操作の中で書けるよう、Promise を渡す */
+function copyLater(promise) {
+  if (window.ClipboardItem && navigator.clipboard?.write) {
+    const item = new ClipboardItem({ 'text/plain': promise.then((t) => new Blob([t], { type: 'text/plain' })) });
+    return navigator.clipboard.write([item]).then(() => true, () => promise.then((t) => copyNow(t)));
+  }
+  return promise.then((t) => copyNow(t));
 }
 
 function toast(text) {
@@ -98,12 +117,11 @@ function toast(text) {
   clearTimeout(toast.t);
   toast.t = setTimeout(() => (el.hidden = true), 2400);
 }
-
-function flash(btn, label = 'コピー済み') {
+function flash(btn) {
   btn.classList.add('is-done');
   if (!btn.classList.contains('ac-all')) {
     btn.dataset.label ||= btn.innerHTML;
-    btn.innerHTML = `✓ ${label}`;
+    btn.innerHTML = '✓ コピー済み';
   }
   clearTimeout(btn._t);
   btn._t = setTimeout(() => {
@@ -112,100 +130,129 @@ function flash(btn, label = 'コピー済み') {
   }, 1600);
 }
 
+/* ---------------- 本文の取得（先読み） ---------------- */
+function loadText(m) {
+  if (texts[m] != null) return Promise.resolve(texts[m]);
+  if (!loading[m]) {
+    loading[m] = fetch(MODES[m].url)
+      .then((r) => {
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        return r.text();
+      })
+      .then((t) => {
+        texts[m] = t;
+        if (m === mode) updateDock();
+        return t;
+      })
+      .catch((err) => {
+        delete loading[m];
+        throw err;
+      });
+  }
+  return loading[m];
+}
+
 /* ---------------- 絞り込み ---------------- */
 const matches = (it) => !query || `${it.title}\n${it.md}`.toLowerCase().includes(query);
-
-/** 1 件ぶんのテキスト（圧縮モードでは圧縮行、無い項目は完全版） */
-function itemText(it) {
-  if (mode === 'full') return it.md;
-  return pack().items[it.id] || it.md;
+function filteredText() {
+  const its = view.groups.flatMap((g) => g.items.filter(matches));
+  if (mode === 'md' || mode === 'detail') return `#絞り込み「${query}」${its.length}件\n\n${its.map((i) => i.md).join('\n\n')}\n`;
+  return `${view.legend}\n#絞り込み「${query}」${its.length}件\n${its.map((i) => i.c || i.md).join('\n')}\n`;
 }
 
-function groupText(g) {
-  if (mode === 'full') return g.md;
-  return pack().groups[g.id] || g.md;
-}
-
-function visibleText() {
-  if (mode !== 'full') {
-    if (!query) return pack().text;
-    const lines = data.groups.flatMap((g) => g.items.filter(matches).map(itemText));
-    return `${pack().legend}\n#絞り込み「${query}」${lines.length}件\n${lines.join('\n')}\n`;
-  }
-  if (!query) return data.all;
-  const parts = data.groups
-    .map((g) => {
-      const its = g.items.filter(matches);
-      return its.length ? `## ${g.label}（「${query}」で絞り込み ${its.length} 件）\n\n${its.map((i) => i.md).join('\n\n')}\n` : '';
-    })
-    .filter(Boolean);
-  return `${data.head}\n${parts.join('\n')}`;
-}
-
+/* ---------------- 表示 ---------------- */
 function updateDock() {
-  const total = data.groups.reduce((a, g) => a + g.items.length, 0);
-  const shown = data.groups.reduce((a, g) => a + g.items.filter(matches).length, 0);
-  const text = visibleText();
-  $('#copy-all-label').textContent = query ? `表示中の ${fmt(shown)} 件をコピー` : `全部コピー（${fmt(total)} 件）`;
-  $('#copy-all-meta').textContent = `${fmt(text.length)} 文字 · 約 ${fmt(Math.round(text.length / 1.6))} トークン`;
-  $('#copy-all').disabled = shown === 0;
-  const full = data.all.length;
-  for (const [k, len] of [['compact', data.compact.text.length], ['links', data.compactLinks.text.length], ['full', full]]) {
-    $(`#m-${k}`).textContent = `${fmt(len)}字${k === 'full' ? '' : ` · 1/${(full / len).toFixed(1)}`}`;
+  const sz = view.sizes;
+  const key = { compact: 'compact', links: 'links', detail: 'detail', md: 'full' };
+  for (const m of Object.keys(MODES)) {
+    const s = sz[key[m]];
+    $(`#m-${m}`).textContent = `${man(s.tokens)}tok`;
   }
   for (const b of $$('#mode [data-mode]')) b.setAttribute('aria-checked', String(b.dataset.mode === mode));
-  $('#mode-note').textContent = MODE_NOTE[mode];
-  if ($('#preview').open) $('#preview-text').textContent = text;
-  $('#download').disabled = shown === 0;
-}
+  const s = sz[key[mode]];
+  const ratio = sz.full.tokens / Math.max(1, s.tokens);
+  $('#mode-note').textContent = `${MODES[mode].note}${mode !== 'md' ? `（完全版の 1/${ratio.toFixed(ratio >= 10 ? 0 : 1)}）` : ''}${mode === 'detail' && sz.detail.truncated ? ` 上限を超えた ${sz.detail.truncated} 行は省略。` : ''}`;
 
-function applyFilter() {
-  for (const g of data.groups) {
-    const sec = document.getElementById(`g-${g.id}`);
-    let n = 0;
-    for (const it of g.items) {
-      const ok = matches(it);
-      const el = document.getElementById(`it-${it.id}`);
-      if (el) el.hidden = !ok;
-      if (ok) n += 1;
-    }
-    sec.hidden = query && n === 0;
-    $('.ac-g__n', sec).textContent = query ? `${n} / ${g.items.length} 件` : `${g.items.length} 件`;
-    const j = $(`#jump a[href="#g-${g.id}"] b`);
-    if (j) j.textContent = query ? n : g.items.length;
+  const btn = $('#copy-all');
+  const total = view.groups.reduce((a, g) => a + g.count, 0);
+  btn.classList.toggle('is-wait', !MODES[mode].download && !query && texts[mode] == null);
+  if (query) {
+    const n = view.groups.reduce((a, g) => a + g.items.filter(matches).length, 0);
+    $('#copy-all-label').textContent = `表示中の ${fmt(n)} 件をコピー`;
+    $('#copy-all-meta').textContent = '絞り込み結果だけ';
+    btn.disabled = n === 0;
+  } else if (MODES[mode].download) {
+    $('#copy-all-label').textContent = '完全版をダウンロード';
+    $('#copy-all-meta').textContent = `${fmt(s.chars)} 字 · ${man(s.tokens)}トークン · .md`;
+    btn.disabled = false;
+  } else {
+    $('#copy-all-label').textContent = `全部コピー（${fmt(total)}件）`;
+    $('#copy-all-meta').textContent = `${MODES[mode].label} · ${man(s.tokens)}トークン · ${fmt(s.chars)}字${texts[mode] == null ? ' · 準備中…' : ''}`;
+    btn.disabled = false;
   }
-  updateDock();
+  $('#download').disabled = false;
+  if ($('#preview').open) renderPreview();
 }
 
-/* ---------------- 描画 ---------------- */
+function renderPreview() {
+  const pre = $('#preview-text');
+  if (query) {
+    pre.textContent = filteredText().slice(0, PREVIEW_MAX);
+    return;
+  }
+  if (MODES[mode].download) {
+    pre.textContent = '完全版は大きすぎるので、ここには表示しません（ダウンロードで開けます）。';
+    return;
+  }
+  const t = texts[mode];
+  if (t == null) {
+    pre.textContent = '読み込み中…';
+    loadText(mode).then(renderPreview, () => (pre.textContent = '読み込めませんでした'));
+    return;
+  }
+  pre.textContent = t.length > PREVIEW_MAX ? `${t.slice(0, PREVIEW_MAX)}\n\n…（ここまで。全体 ${fmt(t.length)} 字はコピー／ダウンロードに入ります）` : t;
+}
+
+function card(it) {
+  return `<article class="ac-it" id="it-${it.id}">
+    <div class="ac-it__top"><h3>${esc(it.title)}${it.meta ? `<span class="ac-it__meta">${esc(it.meta)}</span>` : ''}</h3>
+    <button class="ac-btn" type="button" data-copy-item="${it.id}" aria-label="${esc(it.title)} をコピー">${COPY_SVG}コピー</button></div>
+    <div class="ac-body">${renderMd(it.md)}</div>
+  </article>`;
+}
+
+function renderGroup(g) {
+  const list = g.items.filter(matches);
+  const n = shown[g.id] || BATCH;
+  const sec = document.getElementById(`g-${g.id}`);
+  $('.ac-list', sec).innerHTML = list.length ? list.slice(0, n).map(card).join('') : '<p class="ac-empty">該当なし</p>';
+  const rest = list.length - n;
+  $('.ac-more', sec).innerHTML = rest > 0 ? `<button class="pill" type="button" data-more="${g.id}">さらに ${Math.min(BATCH, rest)} 件表示（残り ${fmt(rest)}）</button>` : '';
+  const hidden = g.count - g.items.length;
+  $('.ac-rest', sec).textContent = hidden > 0 && !query ? `ほか ${fmt(hidden)} 件は画面には出していませんが、コピー本文にはすべて入っています。` : '';
+  sec.hidden = Boolean(query) && list.length === 0;
+  $('.ac-g__n', sec).textContent = query ? `${list.length} 件ヒット` : `${fmt(g.count)} 件`;
+}
+
 function render() {
-  $('#jump').innerHTML = data.groups.map((g) => `<a href="#g-${g.id}">${esc(g.label)} <b>${g.items.length}</b></a>`).join('');
-  $('#groups').innerHTML = data.groups
+  $('#jump').innerHTML = view.groups.map((g) => `<a href="#g-${g.id}">${esc(g.label)} <b>${fmt(g.count)}</b></a>`).join('');
+  $('#groups').innerHTML = view.groups
     .map(
       (g) => `<section class="ac-g" id="g-${g.id}" aria-labelledby="gh-${g.id}">
         <div class="ac-g__head">
-          <div><h2 id="gh-${g.id}">${esc(g.label)}<small class="ac-g__n">${g.items.length} 件</small></h2><p class="ac-g__note">${esc(g.note)}</p></div>
-          ${g.items.length ? `<button class="ac-btn" type="button" data-copy-group="${g.id}">${COPY_SVG}このグループをコピー</button>` : ''}
+          <div><h2 id="gh-${g.id}">${esc(g.label)}<small class="ac-g__n"></small></h2><p class="ac-g__note">${esc(g.note)}</p></div>
+          ${g.count ? `<button class="ac-btn" type="button" data-copy-group="${g.id}">${COPY_SVG}このグループをコピー</button>` : ''}
         </div>
-        <div class="ac-list">${
-          g.items.length
-            ? g.items
-                .map(
-                  (it) => `<article class="ac-it" id="it-${it.id}">
-                <div class="ac-it__top"><h3>${esc(it.title)}${it.meta ? `<span class="ac-it__meta">${esc(it.meta)}</span>` : ''}</h3>
-                <button class="ac-btn" type="button" data-copy-item="${it.id}" aria-label="${esc(it.title)} をコピー">${COPY_SVG}コピー</button></div>
-                <div class="ac-body">${renderMd(it.md)}</div>
-              </article>`,
-                )
-                .join('')
-            : '<p class="ac-empty">まだデータがありません。</p>'
-        }</div>
+        <div class="ac-list"></div>
+        <div class="ac-more"></div>
+        <p class="ac-rest"></p>
       </section>`,
     )
     .join('');
-  const t = new Date(data.generatedAt);
-  $('#stamp').textContent = `${t.toLocaleString('ja-JP')} 時点 · ${data.groups.map((g) => `${g.label} ${g.items.length}件`).join(' · ')}`;
-  applyFilter();
+  for (const g of view.groups) renderGroup(g);
+  const t = new Date(view.generatedAt);
+  $('#stamp').textContent = `${t.toLocaleString('ja-JP')} 時点 · ${view.groups.map((g) => `${g.label} ${fmt(g.count)}件`).join(' · ')}`;
+  updateDock();
 }
 
 async function load() {
@@ -213,69 +260,105 @@ async function load() {
     const res = await fetch('/api/allcopy', { headers: { Accept: 'application/json' } });
     const body = await res.json();
     if (!body.ok) throw new Error(body.error || `HTTP ${res.status}`);
-    data = body;
+    view = body;
     render();
+    if (!MODES[mode].download) loadText(mode).catch(() => {}); // 先読み
   } catch (err) {
     $('#groups').innerHTML = `<p class="ac-empty">読み込めませんでした（${esc(err.message || err)}）。時間をおいて再読み込みしてください。</p>`;
     $('#stamp').textContent = '';
   }
 }
 
+function download(text, name) {
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const fileName = (m) => `undercurrent-allcopy-${m}-${new Date().toISOString().slice(0, 10)}.${m === 'md' ? 'md' : 'txt'}`;
+
 /* ---------------- 操作 ---------------- */
+$('#copy-all').addEventListener('click', async () => {
+  if (!view) return;
+  const btn = $('#copy-all');
+  if (query) {
+    const t = filteredText();
+    if (await copyNow(t)) {
+      flash(btn);
+      toast(`${fmt(t.length)} 字をコピーしました`);
+    } else toast('コピーできませんでした');
+    return;
+  }
+  if (MODES[mode].download) {
+    window.location.href = MODES[mode].url; // ブラウザ側で組み立てずにそのまま保存
+    return;
+  }
+  const ready = texts[mode];
+  const ok = ready != null ? await copyNow(ready) : await copyLater(loadText(mode));
+  if (ok) {
+    flash(btn);
+    toast(`${fmt((texts[mode] || '').length || view.sizes[mode === 'links' ? 'links' : mode].chars)} 字をコピーしました`);
+  } else toast('コピーできませんでした。もう一度押してください');
+});
+
+$('#download').addEventListener('click', async () => {
+  if (!view) return;
+  if (query) return download(filteredText(), fileName(`${mode}-filtered`));
+  if (MODES[mode].download) {
+    window.location.href = MODES[mode].url;
+    return;
+  }
+  download(await loadText(mode), fileName(mode));
+});
+
 document.addEventListener('click', async (ev) => {
+  const more = ev.target.closest('[data-more]');
+  if (more) {
+    const g = view.groups.find((x) => x.id === more.dataset.more);
+    shown[g.id] = (shown[g.id] || BATCH) + BATCH;
+    renderGroup(g);
+    return;
+  }
   const gi = ev.target.closest('[data-copy-group]');
   const ii = ev.target.closest('[data-copy-item]');
   if (!gi && !ii) return;
   let text;
   let label;
   if (gi) {
-    const g = data.groups.find((x) => x.id === gi.dataset.copyGroup);
-    text = mode === 'full' ? g.md : `${pack().legend}\n${groupText(g)}\n`;
-    label = `「${g.label}」${g.items.length} 件`;
+    const g = view.groups.find((x) => x.id === gi.dataset.copyGroup);
+    const its = g.items.filter(matches);
+    text = mode === 'md' || mode === 'detail' ? `## ${g.label}\n\n${its.map((i) => i.md).join('\n\n')}\n` : `${view.legend}\n■${g.label}\n${its.map((i) => i.c || i.md).join('\n')}\n`;
+    label = `「${g.label}」${its.length} 件`;
+    if (g.count > g.items.length && !query) label += '（画面に出ている分）';
   } else {
-    const it = data.groups.flatMap((g) => g.items).find((x) => x.id === ii.dataset.copyItem);
-    text = itemText(it);
+    const it = view.groups.flatMap((g) => g.items).find((x) => x.id === ii.dataset.copyItem);
+    text = mode === 'md' || mode === 'detail' || !it.c ? it.md : it.c;
     label = `「${it.title}」`;
   }
   const btn = gi || ii;
-  if (await copyText(text)) {
+  if (await copyNow(text)) {
     flash(btn);
     toast(`${label}をコピーしました`);
   } else toast('コピーできませんでした');
 });
 
-$('#copy-all').addEventListener('click', async () => {
-  if (!data) return;
-  const text = visibleText();
-  if (await copyText(text)) {
-    flash($('#copy-all'));
-    toast(`${fmt(text.length)} 文字をコピーしました`);
-  } else toast('コピーできませんでした');
-});
-
 $('#mode').addEventListener('click', (ev) => {
   const b = ev.target.closest('[data-mode]');
-  if (!b || !data) return;
+  if (!b || !view) return;
   mode = b.dataset.mode;
   try {
     localStorage.setItem('uc.copymode', mode);
   } catch {
     /* 保存できなくても動く */
   }
+  if (!MODES[mode].download) loadText(mode).catch(() => {});
   updateDock();
 });
-$('#preview').addEventListener('toggle', () => {
-  if ($('#preview').open && data) $('#preview-text').textContent = visibleText();
-});
 
-$('#download').addEventListener('click', () => {
-  if (!data) return;
-  const blob = new Blob([visibleText()], { type: `${mode === 'full' ? 'text/markdown' : 'text/plain'};charset=utf-8` });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `undercurrent-allcopy-${mode}-${new Date().toISOString().slice(0, 10)}.${mode === 'full' ? 'md' : 'txt'}`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+$('#preview').addEventListener('toggle', () => {
+  if ($('#preview').open && view) renderPreview();
 });
 
 let timer;
@@ -283,8 +366,10 @@ $('#q').addEventListener('input', (ev) => {
   clearTimeout(timer);
   timer = setTimeout(() => {
     query = ev.target.value.trim().toLowerCase();
-    if (data) applyFilter();
-  }, 150);
+    if (!view) return;
+    for (const g of view.groups) renderGroup(g);
+    updateDock();
+  }, 180);
 });
 
 $('#theme').addEventListener('click', () => {
