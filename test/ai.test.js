@@ -113,16 +113,66 @@ test('describe：キーワードに「これは何」「なぜいま」が付く
   assert.match(opus.about, /Anthropic/);
 });
 
-test('export：両システムの全情報を Markdown で返す', async () => {
-  const { default: exp } = await import('../netlify/functions/export.mjs');
+test('allcopy：可逆圧縮、全文とページングを通常の API から取得できる', async () => {
+  const { gunzipSync } = await import('node:zlib');
+  const { default: allcopy, _resetCache } = await import('../netlify/functions/allcopy.mjs');
+  const { default: legacy } = await import('../netlify/functions/export.mjs');
   const { runPipeline } = await import('../netlify/lib/pipeline.js');
   await runPipeline({ store, budgetMs: 5000, trigger: 'schedule' });
-  const j = await (await exp(req('/api/export'))).json();
-  assert.deepEqual(j.sections.map((s) => s.id), ['ai', 'trends', 'world', 'lexicon', 'history', 'raw', 'sources']);
-  assert.match(j.all, /# Undercurrent × AI Pulse 全データ/);
-  assert.match(j.all, /これは何: /);
-  assert.match(j.all, /\| 語 \| 言語 \|/);
-  const md = await exp(req('/api/export?format=md'));
-  assert.match(md.headers.get('content-type'), /markdown/);
-  assert.equal((await md.text()).length, j.all.length);
+  _resetCache();
+  const res = await allcopy(req('/api/allcopy'));
+  const view = await res.json();
+  assert.deepEqual(view.groups.map((g) => g.id), ['radar', 'ai', 'trends', 'lexicon', 'raw', 'history', 'sources']);
+  assert.ok(!('all' in view) && !('compact' in view), '画面にはコピー本文を送らない');
+  const ai = await store.get('ai-latest');
+  const lexicon = await store.get('lexicon');
+  const snap = await store.get('latest');
+  const g = view.groups.find((group) => group.id === 'lexicon');
+  assert.equal(g.count, Object.keys(lexicon).length);
+  assert.equal(g.items.length, 30);
+  const next = await (await allcopy(req('/api/allcopy?group=lexicon&offset=30'))).json();
+  const later = next.groups[0].items[0];
+  assert.ok(later && !g.items.some((it) => it.id === later.id), '後続カードは別の項目');
+  const filter = new URLSearchParams({ group: 'lexicon', q: later.title });
+  const filtered = await (await allcopy(req(`/api/allcopy?${filter}`))).json();
+  assert.ok(filtered.groups[0].items.some((it) => it.id === later.id), '初期ページ外の項目も検索できる');
+  filter.set('format', 'md');
+  const matching = await (await allcopy(req(`/api/allcopy?${filter}`))).text();
+  assert.ok(matching.includes(later.md));
+  const completeGroup = await (await allcopy(req('/api/allcopy?format=md&group=lexicon'))).text();
+  assert.ok(completeGroup.includes(later.md), 'グループコピーに後続ページも含まれる');
+
+  const compact = await (await allcopy(req('/api/allcopy?format=compact'))).text();
+  const [header, encoded] = compact.trimEnd().split('\n');
+  assert.equal(header, 'UC-ALLCOPY/1 gzip+base64');
+  assert.equal(compact.length, view.sizes.compact);
+  const gzip = await allcopy(req('/api/allcopy?format=gzip'));
+  assert.match(gzip.headers.get('content-disposition'), /attachment;.*json.gz/);
+  const binary = Buffer.from(await gzip.arrayBuffer());
+  assert.deepEqual(Buffer.from(encoded, 'base64'), binary);
+  const data = JSON.parse(gunzipSync(binary));
+  assert.deepEqual(data.ai, ai);
+  assert.deepEqual(data.snap, snap);
+  assert.deepEqual(data.lexicon, lexicon);
+  assert.deepEqual(data.meta, await store.get('meta'));
+  const defs = await store.get('defs-cache');
+  assert.deepEqual(data.defs, Object.fromEntries(Object.entries(defs || {}).map(([k, v]) => [k, v.defs])));
+  const md = await allcopy(req('/api/allcopy?format=md&download=1'));
+  assert.match(md.headers.get('content-disposition'), /attachment;.*\.md/);
+  const markdown = await md.text();
+  assert.equal(markdown.length, view.sizes.full);
+  assert.ok(markdown.includes('なぜいま話題: ') && markdown.includes(later.md));
+  assert.equal((await allcopy(req('/api/allcopy?format=constructor'))).status, 400);
+  const legacyView = await (await legacy(req('/api/export'))).json();
+  assert.ok(Array.isArray(legacyView.sections) && legacyView.all, '従来の /api/export JSON も利用できる');
+});
+
+test('allcopy：大全 3,500 語の全観測データを圧縮前と同じ値に復元できる', async () => {
+  const { gunzipSync } = await import('node:zlib');
+  const { makeStressData } = await import('../scripts/stress-allcopy.mjs');
+  const { buildCompact } = await import('../netlify/lib/compact.js');
+  const data = makeStressData();
+  const packed = await buildCompact(data);
+  assert.deepEqual(JSON.parse(gunzipSync(packed.gzip)), { schema: 'undercurrent.allcopy/1', ...data });
+  assert.ok(packed.text.length * 2 < packed.originalBytes, '可逆圧縮後もコピーする文字量を抑えられる');
 });
