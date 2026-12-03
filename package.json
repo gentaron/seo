@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "世界のニッチ潮流＆ネットスラング大全 — 無料ソースを 3 時間ごとに巡回する Netlify アプリ",
+  "description": "Undercurrent — 一般情報のキュレーションと記述的社会観測。投資助言・推奨・勧誘ではない。",
   "engines": {
     "node": ">=20"
   },

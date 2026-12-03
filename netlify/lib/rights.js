@@ -9,7 +9,7 @@
  *   - 個人データ・自動生成文を含む表示は、データの許諾とは別に features の確認が要る
  *
  * 蓄積済みのデータ (Netlify Blobs) は消さない。読み出し口を閉じるだけ。
- * cleared にできるのは所有者だけ。コード・テスト・エージェントは書き換えない (README §15)。
+ * cleared にできるのは所有者だけ。コード・テスト・エージェントは書き換えない (COMPLIANCE.md)。
  */
 
 import registryJson from './data_rights.json' with { type: 'json' };
@@ -116,6 +116,8 @@ export function decide(path, use = 'publish', reg = active) {
   const reasons = [];
   if (s.groups.some((g) => groupIds(g, reg).length === 0)) reasons.push('出所の登録がないため停止');
   if (missing.length) reasons.push(`許諾を確認していない出所: ${missing.join(', ')}`);
+  // Data rights alone never authorize a public release; each surface needs an independent curation review.
+  if ((s.groups.length || (s.sources ?? []).length) && !featureCleared(`public-curation:${s.path}`, reg)) reasons.push('公開面のキュレーション審査 (public-curation) が未確認');
   for (const f of s.features ?? []) {
     if (!featureCleared(f, reg)) reasons.push(`${f} を含む表示は確認が済むまで出さない`);
   }
@@ -197,7 +199,7 @@ export function guardFetch(inner, reg) {
   return guarded;
 }
 
-/** 直近に止めた外向き通信 (このインスタンスの中だけ。/api/compliance で見せる) */
+/** 直近に止めた外向き通信 (内部記録のみ。公開しない) */
 export const BLOCKED_LOG = [];
 
 /** 何度呼んでもよい。台帳は呼ばれた時点のもの (テストの差し替えも含む) を毎回読む */
@@ -230,6 +232,9 @@ export function withCompliance(path, handler) {
 export function compliancePayload(reg = active) {
   return {
     schema: 'undercurrent.compliance/1',
+    purpose: 'general-information-curation-and-descriptive-observation',
+    investmentAdvice: false,
+    legalCertification: false,
     policy: reg.policy,
     registryUpdatedAt: reg.updatedAt,
     howToClear: reg.howToClear,
