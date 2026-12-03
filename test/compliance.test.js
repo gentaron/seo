@@ -215,3 +215,23 @@ test('テスト用の差し替え口を本番コードが呼んでいない', ()
   }
   useRegistryForTesting(null); // 既定へ戻る
 });
+
+test("public boundary: reject redirects and insecure URLs before following", async () => {
+  let calls = 0;
+  const g = guardFetch(async (_input, init) => {
+    calls++;
+    assert.equal(init?.redirect, "manual");
+    return new Response(null, { status: 302, headers: { Location: "https://unlisted.invalid/" } });
+  }, clearedRegistry());
+  await assert.rejects(g("https://ja.wikipedia.org/"), EgressBlockedError);
+  await assert.rejects(g("http://ja.wikipedia.org/"), EgressBlockedError);
+  assert.equal(calls, 1);
+});
+test("public boundary: internal reviewer, evidence, notes and logs do not enter public registry", () => {
+  assert.doesNotMatch(JSON.stringify(compliancePayload(clearedRegistry())), /"(reviewer|evidence|notes|recentlyBlockedEgress)"\s*:/);
+});
+test("public boundary: removing all source group entries cannot reopen legacy endpoints", () => {
+  const reg = clearedRegistry();
+  reg.sources = reg.sources.filter(s => !s.usedFor.includes("trends"));
+  assert.equal(decide("/api/feed", "publish", reg).allowed, false);
+});

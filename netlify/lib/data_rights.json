@@ -1,630 +1,630 @@
 {
- "schema": "undercurrent.data-rights/1",
- "policy": "deny-by-default",
- "updatedAt": "2026-12-03",
- "howToClear": "所有者 (人間) が規約・契約・書面の許諾を読み、licenseStatus を cleared にし、reviewer・reviewedAt・evidence (規約の URL と確認日、契約番号など) を埋める。AI やスクリプトが cleared にしてはならない。automatedAccess / commercialUse / redistribution / mcpDistribution はそれぞれ allowed にしたものだけが有効になる。",
- "statuses": {
-  "cleared": "所有者が許諾を確認済み",
-  "unverified": "許諾を確認できていない (止める)",
-  "blocked": "規約が禁じている、または懸念が強い (止める)"
- },
- "features": {
-  "ai-generated-text": {
-   "status": "blocked",
-   "reviewer": null,
-   "reviewedAt": null,
-   "evidence": [],
-   "notes": "機械的に生成した要約・説明文 (describe.js など)。第三者の文章に基づく生成で、EU AI Act 第 50 条の透明性表示も整っていないため公開しない。"
+  "schema": "undercurrent.data-rights/1",
+  "policy": "deny-by-default",
+  "updatedAt": "2026-12-03",
+  "howToClear": "所有者 (人間) が規約・契約・書面の許諾を読み、licenseStatus を cleared にし、reviewer・reviewedAt・evidence (規約の URL と確認日、契約番号など) を埋める。AI やスクリプトが cleared にしてはならない。automatedAccess / commercialUse / redistribution / mcpDistribution はそれぞれ allowed にしたものだけが有効になる。",
+  "statuses": {
+    "cleared": "所有者が許諾を確認済み",
+    "unverified": "許諾を確認できていない (止める)",
+    "blocked": "規約が禁じている、または懸念が強い (止める)"
   },
-  "personal-data": {
-   "status": "blocked",
-   "reviewer": null,
-   "reviewedAt": null,
-   "evidence": [],
-   "notes": "SNS 投稿者のユーザー名・本文の抜粋など個人データを含む表示。GDPR / APPI / PDPA の適法根拠と削除対応の確認が済むまで出さない。"
-  }
- },
- "sources": [
-  {
-   "id": "bluesky",
-   "name": "Bluesky (公開 API)",
-   "category": "social",
-   "hosts": [
-    "public.api.bsky.app",
-    "bsky.app"
-   ],
-   "usedFor": [
-    "trends",
-    "ai"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "投稿は各投稿者の著作物で、ユーザー名・本文は個人データ (GDPR / APPI / PDPA) を含みうる。Bluesky の開発者規約と、投稿者の意思 (再配布・AI 利用) を確認できていない。"
+  "features": {
+    "ai-generated-text": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "機械的に生成した要約・説明文 (describe.js など)。第三者の文章に基づく生成で、EU AI Act 第 50 条の透明性表示も整っていないため公開しない。"
+    },
+    "personal-data": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "SNS 投稿者のユーザー名・本文の抜粋など個人データを含む表示。GDPR / APPI / PDPA の適法根拠と削除対応の確認が済むまで出さない。"
+    }
   },
-  {
-   "id": "mastodon",
-   "name": "Mastodon (mastodon.social / mstdn.jp / fosstodon.org / mas.to)",
-   "category": "social",
-   "hosts": [
-    "mastodon.social",
-    "mstdn.jp",
-    "fosstodon.org",
-    "mas.to"
-   ],
-   "usedFor": [
-    "trends",
-    "ai"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "投稿は各投稿者の著作物で、ユーザー名・本文は個人データ (GDPR / APPI / PDPA) を含みうる。サーバーごとに規約が違う。"
-  },
-  {
-   "id": "misskey",
-   "name": "Misskey (misskey.io)",
-   "category": "social",
-   "hosts": [
-    "misskey.io"
-   ],
-   "usedFor": [
-    "trends"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "投稿は各投稿者の著作物で、ユーザー名・本文は個人データ (GDPR / APPI / PDPA) を含みうる。"
-  },
-  {
-   "id": "reddit",
-   "name": "Reddit",
-   "category": "social",
-   "hosts": [
-    "www.reddit.com",
-    "old.reddit.com"
-   ],
-   "usedFor": [
-    "trends",
-    "ai"
-   ],
-   "licenseStatus": "blocked",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "Reddit のデータ API 規約は商用・AI 用途の取得に契約を求めている (2026-12-03 の調査報告)。投稿は各投稿者の著作物で、ユーザー名・本文は個人データ (GDPR / APPI / PDPA) を含みうる。"
-  },
-  {
-   "id": "urbandictionary",
-   "name": "Urban Dictionary (API・定義文)",
-   "category": "dictionary",
-   "hosts": [
-    "api.urbandictionary.com",
-    "www.urbandictionary.com"
-   ],
-   "usedFor": [
-    "trends",
-    "definitions"
-   ],
-   "licenseStatus": "blocked",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "非公式 API。定義文は投稿者の著作物で、規約が複製・再配布を制限している懸念が強い。"
-  },
-  {
-   "id": "knowyourmeme",
-   "name": "Know Your Meme",
-   "category": "dictionary",
-   "hosts": [
-    "knowyourmeme.com"
-   ],
-   "usedFor": [
-    "trends"
-   ],
-   "licenseStatus": "blocked",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "サイトの規約が自動取得・再利用を制限している懸念がある。"
-  },
-  {
-   "id": "niconico",
-   "name": "ニコニコ (スナップショット検索 API など)",
-   "category": "video",
-   "hosts": [
-    "nvapi.nicovideo.jp",
-    "www.nicovideo.jp"
-   ],
-   "usedFor": [
-    "trends"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "API の利用規約 (商用・再配布・クレジット) を確認できていない。"
-  },
-  {
-   "id": "hatena",
-   "name": "はてなブックマーク",
-   "category": "community",
-   "hosts": [
-    "b.hatena.ne.jp"
-   ],
-   "usedFor": [
-    "trends",
-    "ai"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "はてなの API 規約と、見出し (各サイトの著作物) の扱いを確認できていない。"
-  },
-  {
-   "id": "hackernews",
-   "name": "Hacker News (Algolia API)",
-   "category": "community",
-   "hosts": [
-    "hn.algolia.com",
-    "news.ycombinator.com"
-   ],
-   "usedFor": [
-    "trends",
-    "ai"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "見出しは各サイトの著作物、コメントは投稿者の著作物。Algolia API の条件を確認できていない。"
-  },
-  {
-   "id": "lobsters",
-   "name": "Lobsters",
-   "category": "community",
-   "hosts": [
-    "lobste.rs"
-   ],
-   "usedFor": [
-    "trends",
-    "ai"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "サイトの利用条件を確認できていない。"
-  },
-  {
-   "id": "github",
-   "name": "GitHub REST API",
-   "category": "code",
-   "hosts": [
-    "api.github.com"
-   ],
-   "usedFor": [
-    "trends",
-    "ai"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "GitHub の規約 (API の利用・スクレイピング・個人データ) と、リポジトリ説明文の権利を確認できていない。"
-  },
-  {
-   "id": "lemmy",
-   "name": "Lemmy (lemmy.world)",
-   "category": "social",
-   "hosts": [
-    "lemmy.world"
-   ],
-   "usedFor": [
-    "trends"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "投稿は各投稿者の著作物で、ユーザー名・本文は個人データ (GDPR / APPI / PDPA) を含みうる。"
-  },
-  {
-   "id": "googletrends",
-   "name": "Google Trends",
-   "category": "search",
-   "hosts": [
-    "trends.google.com"
-   ],
-   "usedFor": [
-    "trends",
-    "ai"
-   ],
-   "licenseStatus": "blocked",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "Google の規約は自動クエリを禁じている。公式 API は限定提供。"
-  },
-  {
-   "id": "wikipedia",
-   "name": "Wikipedia / Wikimedia (閲覧数 API・要約文)",
-   "category": "encyclopedia",
-   "hosts": [
-    "wikimedia.org",
-    ".wikipedia.org"
-   ],
-   "usedFor": [
-    "trends",
-    "ai",
-    "definitions"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "要約文は CC BY-SA 4.0 で、帰属表示と同一ライセンスでの再配布が要る。閲覧数 API の User-Agent 方針も含め、条件の実装と確認が済んでいない。"
-  },
-  {
-   "id": "arxiv",
-   "name": "arXiv RSS",
-   "category": "research",
-   "hosts": [
-    "rss.arxiv.org"
-   ],
-   "usedFor": [
-    "trends"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "メタデータの再利用条件 (論文ごとのライセンス) を確認できていない。"
-  },
-  {
-   "id": "nasa",
-   "name": "NASA News RSS",
-   "category": "official",
-   "hosts": [
-    "www.nasa.gov"
-   ],
-   "usedFor": [
-    "trends"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "米国政府の著作物だが、商標・画像・第三者素材の扱いを確認できていない。"
-  },
-  {
-   "id": "federalreserve",
-   "name": "Federal Reserve RSS",
-   "category": "official",
-   "hosts": [
-    "www.federalreserve.gov"
-   ],
-   "usedFor": [
-    "trends"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "公表物の再配布条件を確認できていない。"
-  },
-  {
-   "id": "cisa",
-   "name": "CISA Advisories RSS",
-   "category": "official",
-   "hosts": [
-    "www.cisa.gov"
-   ],
-   "usedFor": [
-    "trends"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "公表物の再配布条件を確認できていない。"
-  },
-  {
-   "id": "devto",
-   "name": "DEV Community",
-   "category": "community",
-   "hosts": [
-    "dev.to"
-   ],
-   "usedFor": [
-    "ai"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "記事は投稿者の著作物。API の条件を確認できていない。"
-  },
-  {
-   "id": "huggingface",
-   "name": "Hugging Face (モデル・Spaces・Daily Papers)",
-   "category": "models",
-   "hosts": [
-    "huggingface.co"
-   ],
-   "usedFor": [
-    "ai"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "Hub の規約と、モデルカード・論文要約の権利を確認できていない。"
-  },
-  {
-   "id": "googlenews",
-   "name": "Google News RSS",
-   "category": "news",
-   "hosts": [
-    "news.google.com"
-   ],
-   "usedFor": [
-    "ai"
-   ],
-   "licenseStatus": "blocked",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "見出しは各報道機関の著作物。Google News の規約が自動取得・再配布を制限している懸念がある。"
-  },
-  {
-   "id": "press",
-   "name": "テック媒体 RSS (Ars Technica / ITmedia / TechCrunch / The Decoder / VentureBeat / MarkTechPost / MIT Technology Review / The Verge / WIRED)",
-   "category": "news",
-   "hosts": [
-    "arstechnica.com",
-    "rss.itmedia.co.jp",
-    "techcrunch.com",
-    "the-decoder.com",
-    "venturebeat.com",
-    "www.marktechpost.com",
-    "www.technologyreview.com",
-    "www.theverge.com",
-    "www.wired.com"
-   ],
-   "usedFor": [
-    "ai"
-   ],
-   "licenseStatus": "blocked",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・要約・商用) は許諾が要る前提で扱う。"
-  },
-  {
-   "id": "zenn",
-   "name": "Zenn",
-   "category": "community",
-   "hosts": [
-    "zenn.dev"
-   ],
-   "usedFor": [
-    "ai"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "記事は投稿者の著作物。API の条件を確認できていない。"
-  },
-  {
-   "id": "qiita",
-   "name": "Qiita",
-   "category": "community",
-   "hosts": [
-    "qiita.com"
-   ],
-   "usedFor": [
-    "ai"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "記事は投稿者の著作物。API の規約を確認できていない。"
-  },
-  {
-   "id": "producthunt",
-   "name": "Product Hunt",
-   "category": "products",
-   "hosts": [
-    "www.producthunt.com"
-   ],
-   "usedFor": [
-    "ai"
-   ],
-   "licenseStatus": "unverified",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "規約 (自動取得・商用) を確認できていない。"
-  },
-  {
-   "id": "qaiz",
-   "name": "QAIZ (自前、/api/feed など)",
-   "category": "own-derived",
-   "hosts": [
-    "qaiz.gen5wx.workers.dev",
-    "minaeureka.fyi"
-   ],
-   "usedFor": [
-    "unified"
-   ],
-   "licenseStatus": "blocked",
-   "automatedAccess": "unknown",
-   "commercialUse": "unknown",
-   "redistribution": "unknown",
-   "mcpDistribution": "blocked",
-   "attributionRequired": true,
-   "attribution": null,
-   "reviewedAt": null,
-   "reviewer": null,
-   "evidence": [],
-   "notes": "自前のサービスだが、中身は Yahoo などの派生物。QAIZ 側の台帳で元データが許諾されるまで止める (QAIZ も現在 451)。"
-  }
- ]
+  "sources": [
+    {
+      "id": "bluesky",
+      "name": "Bluesky (公開 API)",
+      "category": "social",
+      "hosts": [
+        "public.api.bsky.app",
+        "bsky.app"
+      ],
+      "usedFor": [
+        "trends",
+        "ai"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "投稿は各投稿者の著作物で、ユーザー名・本文は個人データ (GDPR / APPI / PDPA) を含みうる。Bluesky の開発者規約と、投稿者の意思 (再配布・AI 利用) を確認できていない。 本文・個人データ・利用条件を用途別に確認するまで停止。"
+    },
+    {
+      "id": "mastodon",
+      "name": "Mastodon (mastodon.social / mstdn.jp / fosstodon.org / mas.to)",
+      "category": "social",
+      "hosts": [
+        "mastodon.social",
+        "mstdn.jp",
+        "fosstodon.org",
+        "mas.to"
+      ],
+      "usedFor": [
+        "trends",
+        "ai"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "投稿は各投稿者の著作物で、ユーザー名・本文は個人データ (GDPR / APPI / PDPA) を含みうる。サーバーごとに規約が違う。 本文・個人データ・利用条件を用途別に確認するまで停止。"
+    },
+    {
+      "id": "misskey",
+      "name": "Misskey (misskey.io)",
+      "category": "social",
+      "hosts": [
+        "misskey.io"
+      ],
+      "usedFor": [
+        "trends"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "投稿は各投稿者の著作物で、ユーザー名・本文は個人データ (GDPR / APPI / PDPA) を含みうる。 本文・個人データ・利用条件を用途別に確認するまで停止。"
+    },
+    {
+      "id": "reddit",
+      "name": "Reddit",
+      "category": "social",
+      "hosts": [
+        "www.reddit.com",
+        "old.reddit.com"
+      ],
+      "usedFor": [
+        "trends",
+        "ai"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "Reddit のデータ API 規約は商用・AI 用途の取得に契約を求めている (2026-12-03 の調査報告)。投稿は各投稿者の著作物で、ユーザー名・本文は個人データ (GDPR / APPI / PDPA) を含みうる。"
+    },
+    {
+      "id": "urbandictionary",
+      "name": "Urban Dictionary (API・定義文)",
+      "category": "dictionary",
+      "hosts": [
+        "api.urbandictionary.com",
+        "www.urbandictionary.com"
+      ],
+      "usedFor": [
+        "trends",
+        "definitions"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "非公式 API。定義文は投稿者の著作物で、規約が複製・再配布を制限している懸念が強い。"
+    },
+    {
+      "id": "knowyourmeme",
+      "name": "Know Your Meme",
+      "category": "dictionary",
+      "hosts": [
+        "knowyourmeme.com"
+      ],
+      "usedFor": [
+        "trends"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "サイトの規約が自動取得・再利用を制限している懸念がある。"
+    },
+    {
+      "id": "niconico",
+      "name": "ニコニコ (スナップショット検索 API など)",
+      "category": "video",
+      "hosts": [
+        "nvapi.nicovideo.jp",
+        "www.nicovideo.jp"
+      ],
+      "usedFor": [
+        "trends"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "API の利用規約 (商用・再配布・クレジット) を確認できていない。 本文・個人データ・利用条件を用途別に確認するまで停止。"
+    },
+    {
+      "id": "hatena",
+      "name": "はてなブックマーク",
+      "category": "community",
+      "hosts": [
+        "b.hatena.ne.jp"
+      ],
+      "usedFor": [
+        "trends",
+        "ai"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "はてなの API 規約と、見出し (各サイトの著作物) の扱いを確認できていない。 本文・個人データ・利用条件を用途別に確認するまで停止。"
+    },
+    {
+      "id": "hackernews",
+      "name": "Hacker News (Algolia API)",
+      "category": "community",
+      "hosts": [
+        "hn.algolia.com",
+        "news.ycombinator.com"
+      ],
+      "usedFor": [
+        "trends",
+        "ai"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "見出しは各サイトの著作物、コメントは投稿者の著作物。Algolia API の条件を確認できていない。 本文・個人データ・利用条件を用途別に確認するまで停止。"
+    },
+    {
+      "id": "lobsters",
+      "name": "Lobsters",
+      "category": "community",
+      "hosts": [
+        "lobste.rs"
+      ],
+      "usedFor": [
+        "trends",
+        "ai"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "サイトの利用条件を確認できていない。 本文・個人データ・利用条件を用途別に確認するまで停止。"
+    },
+    {
+      "id": "github",
+      "name": "GitHub REST API",
+      "category": "code",
+      "hosts": [
+        "api.github.com"
+      ],
+      "usedFor": [
+        "trends",
+        "ai"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "GitHub の規約 (API の利用・スクレイピング・個人データ) と、リポジトリ説明文の権利を確認できていない。"
+    },
+    {
+      "id": "lemmy",
+      "name": "Lemmy (lemmy.world)",
+      "category": "social",
+      "hosts": [
+        "lemmy.world"
+      ],
+      "usedFor": [
+        "trends"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "投稿は各投稿者の著作物で、ユーザー名・本文は個人データ (GDPR / APPI / PDPA) を含みうる。 本文・個人データ・利用条件を用途別に確認するまで停止。"
+    },
+    {
+      "id": "googletrends",
+      "name": "Google Trends",
+      "category": "search",
+      "hosts": [
+        "trends.google.com"
+      ],
+      "usedFor": [
+        "trends",
+        "ai"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "Google の規約は自動クエリを禁じている。公式 API は限定提供。"
+    },
+    {
+      "id": "wikipedia",
+      "name": "Wikipedia / Wikimedia (閲覧数 API・要約文)",
+      "category": "encyclopedia",
+      "hosts": [
+        "wikimedia.org",
+        ".wikipedia.org"
+      ],
+      "usedFor": [
+        "trends",
+        "ai",
+        "definitions"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "要約文は CC BY-SA 4.0 で、帰属表示と同一ライセンスでの再配布が要る。閲覧数 API の User-Agent 方針も含め、条件の実装と確認が済んでいない。 本文・個人データ・利用条件を用途別に確認するまで停止。"
+    },
+    {
+      "id": "arxiv",
+      "name": "arXiv RSS",
+      "category": "research",
+      "hosts": [
+        "rss.arxiv.org"
+      ],
+      "usedFor": [
+        "trends"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "メタデータの再利用条件 (論文ごとのライセンス) を確認できていない。"
+    },
+    {
+      "id": "nasa",
+      "name": "NASA News RSS",
+      "category": "official",
+      "hosts": [
+        "www.nasa.gov"
+      ],
+      "usedFor": [
+        "trends"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "米国政府の著作物だが、商標・画像・第三者素材の扱いを確認できていない。"
+    },
+    {
+      "id": "federalreserve",
+      "name": "Federal Reserve RSS",
+      "category": "official",
+      "hosts": [
+        "www.federalreserve.gov"
+      ],
+      "usedFor": [
+        "trends"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "公表物の再配布条件を確認できていない。"
+    },
+    {
+      "id": "cisa",
+      "name": "CISA Advisories RSS",
+      "category": "official",
+      "hosts": [
+        "www.cisa.gov"
+      ],
+      "usedFor": [
+        "trends"
+      ],
+      "licenseStatus": "unverified",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "公表物の再配布条件を確認できていない。"
+    },
+    {
+      "id": "devto",
+      "name": "DEV Community",
+      "category": "community",
+      "hosts": [
+        "dev.to"
+      ],
+      "usedFor": [
+        "ai"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "記事は投稿者の著作物。API の条件を確認できていない。 本文・個人データ・利用条件を用途別に確認するまで停止。"
+    },
+    {
+      "id": "huggingface",
+      "name": "Hugging Face (モデル・Spaces・Daily Papers)",
+      "category": "models",
+      "hosts": [
+        "huggingface.co"
+      ],
+      "usedFor": [
+        "ai"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "Hub の規約と、モデルカード・論文要約の権利を確認できていない。 本文・個人データ・利用条件を用途別に確認するまで停止。"
+    },
+    {
+      "id": "googlenews",
+      "name": "Google News RSS",
+      "category": "news",
+      "hosts": [
+        "news.google.com"
+      ],
+      "usedFor": [
+        "ai"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "見出しは各報道機関の著作物。Google News の規約が自動取得・再配布を制限している懸念がある。"
+    },
+    {
+      "id": "press",
+      "name": "テック媒体 RSS (Ars Technica / ITmedia / TechCrunch / The Decoder / VentureBeat / MarkTechPost / MIT Technology Review / The Verge / WIRED)",
+      "category": "news",
+      "hosts": [
+        "arstechnica.com",
+        "rss.itmedia.co.jp",
+        "techcrunch.com",
+        "the-decoder.com",
+        "venturebeat.com",
+        "www.marktechpost.com",
+        "www.technologyreview.com",
+        "www.theverge.com",
+        "www.wired.com"
+      ],
+      "usedFor": [
+        "ai"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "報道機関の見出し・要約は著作物。RSS の個人閲覧以外の利用 (保存・再配布・要約・商用) は許諾が要る前提で扱う。"
+    },
+    {
+      "id": "zenn",
+      "name": "Zenn",
+      "category": "community",
+      "hosts": [
+        "zenn.dev"
+      ],
+      "usedFor": [
+        "ai"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "記事は投稿者の著作物。API の条件を確認できていない。 本文・個人データ・利用条件を用途別に確認するまで停止。"
+    },
+    {
+      "id": "qiita",
+      "name": "Qiita",
+      "category": "community",
+      "hosts": [
+        "qiita.com"
+      ],
+      "usedFor": [
+        "ai"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "記事は投稿者の著作物。API の規約を確認できていない。 本文・個人データ・利用条件を用途別に確認するまで停止。"
+    },
+    {
+      "id": "producthunt",
+      "name": "Product Hunt",
+      "category": "products",
+      "hosts": [
+        "www.producthunt.com"
+      ],
+      "usedFor": [
+        "ai"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "規約 (自動取得・商用) を確認できていない。 本文・個人データ・利用条件を用途別に確認するまで停止。"
+    },
+    {
+      "id": "qaiz",
+      "name": "QAIZ (自前、/api/feed など)",
+      "category": "own-derived",
+      "hosts": [
+        "qaiz.gen5wx.workers.dev",
+        "minaeureka.fyi"
+      ],
+      "usedFor": [
+        "unified"
+      ],
+      "licenseStatus": "blocked",
+      "automatedAccess": "unknown",
+      "commercialUse": "unknown",
+      "redistribution": "unknown",
+      "mcpDistribution": "blocked",
+      "attributionRequired": true,
+      "attribution": null,
+      "reviewedAt": null,
+      "reviewer": null,
+      "evidence": [],
+      "notes": "自前のサービスだが、中身は Yahoo などの派生物。QAIZ 側の台帳で元データが許諾されるまで止める (QAIZ も現在 451)。"
+    }
+  ]
 }

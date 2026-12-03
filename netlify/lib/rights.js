@@ -114,6 +114,7 @@ export function decide(path, use = 'publish', reg = active) {
   const ids = [...new Set([...(s.sources ?? []), ...s.groups.flatMap((g) => groupIds(g, reg))])];
   const missing = ids.filter((id) => !sourceAllows(reg.sources.find((x) => x.id === id), use));
   const reasons = [];
+  if (s.groups.some((g) => groupIds(g, reg).length === 0)) reasons.push('出所の登録がないため停止');
   if (missing.length) reasons.push(`許諾を確認していない出所: ${missing.join(', ')}`);
   for (const f of s.features ?? []) {
     if (!featureCleared(f, reg)) reasons.push(`${f} を含む表示は確認が済むまで出さない`);
@@ -173,10 +174,11 @@ export function hostAllowed(host, reg = active) {
 }
 
 export function guardFetch(inner, reg) {
-  const guarded = (input, init) => {
+  const guarded = async (input, init) => {
     let host = null;
     try {
-      host = new URL(input instanceof Request ? input.url : String(input)).hostname;
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.protocol === "https:" && !url.username && !url.password && !url.port) host = url.hostname;
     } catch {
       /* 不明な URL は止める */
     }
@@ -185,7 +187,11 @@ export function guardFetch(inner, reg) {
       BLOCKED_LOG.length = Math.min(BLOCKED_LOG.length, 20);
       return Promise.reject(new EgressBlockedError(host ?? '(不明な URL)'));
     }
-    return inner(input, init);
+    const response = await inner(input, { ...init, redirect: "manual" });
+    if (response.type === "opaqueredirect" || [301, 302, 303, 307, 308].includes(response.status)) {
+      throw new EgressBlockedError("redirect");
+    }
+    return response;
   };
   guarded.__ucEgressGuard = true;
   return guarded;
@@ -234,7 +240,7 @@ export function compliancePayload(reg = active) {
       unverified: reg.sources.filter((s) => s.licenseStatus === 'unverified').length,
       surfacesOpen: SURFACES.filter((s) => decide(s.path, 'publish', reg).allowed).map((s) => s.path),
     },
-    features: reg.features,
+    features: Object.fromEntries(Object.entries(reg.features).map(([id, f]) => [id, { status: f.status }])),
     collectors: Object.fromEntries(
       Object.entries(COLLECTORS).map(([p, g]) => [p, { group: g, collectable: collectable(groupIds(g, reg), reg) }]),
     ),
@@ -246,7 +252,7 @@ export function compliancePayload(reg = active) {
       id: s.id, name: s.name, category: s.category, usedFor: s.usedFor, licenseStatus: s.licenseStatus,
       automatedAccess: s.automatedAccess, commercialUse: s.commercialUse, redistribution: s.redistribution,
       mcpDistribution: s.mcpDistribution, attributionRequired: s.attributionRequired, attribution: s.attribution,
-      reviewedAt: s.reviewedAt, reviewer: s.reviewer, evidence: s.evidence, notes: s.notes,
+      reviewedAt: s.reviewedAt,
       effective: { collect: sourceAllows(s, 'collect'), publish: sourceAllows(s, 'publish'), mcp: sourceAllows(s, 'mcp') },
     })),
   };
