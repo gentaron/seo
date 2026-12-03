@@ -24,6 +24,8 @@ const LEXICON_MAX = 3500;
 const LEXICON_TTL_DAYS = 30;
 const SLANG_SOURCES = new Set(['urbandictionary', 'knowyourmeme', 'misskey', 'reddit', 'niconico', 'bluesky']);
 const MAINSTREAM_SOURCES = new Set(['googletrends', 'wikipedia']);
+/** スラング辞典は単独でも “語” としての信頼度が高い */
+const SLANG_DICT = new Set(['urbandictionary', 'knowyourmeme']);
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const round = (v, d = 2) => Math.round(v * 10 ** d) / 10 ** d;
@@ -104,6 +106,9 @@ export function scoreRun({ signals, candidates, sourceMap, lexicon = {}, now = D
     const mainstreamPenalty = onlyMainstream ? 0.45 : mainstreamHit ? 0.75 : 1;
     // 本文から掘っただけ・1 媒体だけ・造語っぽくもない語は一般語の可能性が高いので半減
     const plainPenalty = !c.explicit && spread === 1 && slang < 0.35 ? 0.5 : 1;
+    // 1 媒体だけの語は “その媒体の中の話題” にすぎない可能性が高い（特に GitHub・Mastodon・Misskey の単独トレンド）
+    const onlySrc = spread === 1 ? [...perSrc.keys()][0] : null;
+    const singlePenalty = !onlySrc ? 1 : onlySrc === 'github' ? 0.45 : SLANG_DICT.has(onlySrc) ? 0.85 : 0.7;
 
     const raw =
       Math.pow(heat, 0.6) *
@@ -111,7 +116,8 @@ export function scoreRun({ signals, candidates, sourceMap, lexicon = {}, now = D
       (1 + 0.6 * (clamp(velocity, 0, 3) / 3) + 0.25 * velHint) *
       (0.8 + 0.6 * slang) *
       mainstreamPenalty *
-      plainPenalty;
+      plainPenalty *
+      singlePenalty;
 
     scored.push({
       c,
