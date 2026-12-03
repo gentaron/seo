@@ -1,0 +1,35 @@
+# 依存の自動更新 (無料)。
+#
+# 実行時依存は @netlify/blobs だけ。GitHub Actions はコミット SHA で固定しているので、
+# Dependabot が新しい版の SHA に上げる PR を出す (固定したまま古くならないように)。
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "04:00"
+      timezone: Asia/Tokyo
+    open-pull-requests-limit: 5
+    labels:
+      - dependencies
+      - ci
+    commit-message:
+      prefix: chore
+      include: scope

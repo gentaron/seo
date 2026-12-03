@@ -133,7 +133,9 @@ export class RateLimiter {
 export const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET,POST,OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  // API の応答をブラウザが HTML やスクリプトとして解釈しないように (静的ファイルは netlify.toml が付ける)
+  'X-Content-Type-Options': 'nosniff',
 };
 
 /** JSON レスポンス生成 */

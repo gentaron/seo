@@ -5,6 +5,7 @@
  * 既存の Undercurrent とは別のキー（ai-*）に保存し、互いの観測を邪魔しない。
  */
 
+import { acquireLock } from '../store.js';
 import { AI_SOURCES, AI_SOURCE_MAP, collectAiSignals } from './sources.js';
 import { analyzeAi, FAMILY } from './engine.js';
 
@@ -25,10 +26,9 @@ export async function runAiPipeline({ store, budgetMs = 22_000, trigger = 'sched
   const started = Date.now();
   const deadline = started + budgetMs - 1500;
 
-  const lock = await store.get(AI_KEYS.lock);
-  if (lock && Date.now() - lock.at < LOCK_TTL_MS && Date.now() >= lock.at) return { skipped: true, reason: 'locked' };
-  const lockAt = Date.now();
-  await store.set(AI_KEYS.lock, { at: lockAt, trigger });
+  // 条件付き書き込みで不可分に取る (同時の手動観測が 2 本走らない)
+  const lockAt = await acquireLock(store, AI_KEYS.lock, LOCK_TTL_MS, trigger);
+  if (lockAt === null) return { skipped: true, reason: 'locked' };
 
   try {
     const [reports, ledger] = await Promise.all([

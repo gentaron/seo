@@ -23,6 +23,13 @@ export function memoryStore(seed = {}) {
     async set(key, value) {
       m.set(key, JSON.stringify(value));
     },
+    /** 比較と書き込みの間に await を挟まないので、同じプロセス内では不可分 */
+    async claim(key, isTaken, value) {
+      const cur = m.has(key) ? JSON.parse(m.get(key)) : null;
+      if (isTaken(cur)) return false;
+      m.set(key, JSON.stringify(value));
+      return true;
+    },
     dump: () => Object.fromEntries([...m].map(([k, v]) => [k, JSON.parse(v)])),
   };
 }
@@ -49,7 +56,11 @@ function fileStore() {
 /** Netlify Blobs 実装 */
 async function blobsStore() {
   const { getStore } = await import('@netlify/blobs');
-  const store = getStore({ name: STORE_NAME, consistency: 'strong' });
+  return blobsAdapter(getStore({ name: STORE_NAME, consistency: 'strong' }));
+}
+
+/** Netlify Blobs の store を、この app の get/set/claim の形に合わせる (テストで偽物を渡せるよう分けてある) */
+export function blobsAdapter(store) {
   return {
     kind: 'blobs',
     async get(key) {
@@ -57,6 +68,18 @@ async function blobsStore() {
     },
     async set(key, value) {
       await store.setJSON(key, value);
+    },
+    /**
+     * 条件付き書き込みで不可分に取る。読んだ時の ETag のままなら書く (onlyIfMatch)、
+     * 無ければ新規作成だけ許す (onlyIfNew)。間に別の書き込みが入れば modified=false で負ける。
+     */
+    async claim(key, isTaken, value) {
+      const cur = await store.getWithMetadata(key, { type: 'json' });
+      if (isTaken(cur?.data ?? null)) return false;
+      const res = cur
+        ? await store.setJSON(key, value, { onlyIfMatch: cur.etag })
+        : await store.setJSON(key, value, { onlyIfNew: true });
+      return res?.modified === true;
     },
   };
 }
@@ -80,4 +103,19 @@ export async function openStore() {
   }
   cached = fileStore();
   return cached;
+}
+
+/**
+ * 実行ロックを取る。取れたら取得トークン (at) を、他が実行中なら null を返す。
+ * Blobs では条件付き書き込みで不可分、claim を持たない store (古いテスト用など) では
+ * 読んでから書く従来の方式に落ちる (その場合は分散ロックではない)。
+ */
+export async function acquireLock(store, key, ttlMs, trigger) {
+  const at = Date.now();
+  const isTaken = (lock) => Boolean(lock && at - lock.at < ttlMs && at >= lock.at);
+  const value = { at, trigger };
+  if (typeof store.claim === 'function') return (await store.claim(key, isTaken, value)) ? at : null;
+  if (isTaken(await store.get(key))) return null;
+  await store.set(key, value);
+  return at;
 }

@@ -7,6 +7,7 @@
  *   - refresh.mjs（手動更新。クールダウン付き）
  */
 
+import { acquireLock } from './store.js';
 import { SOURCES, SOURCE_MAP, sourceMeta } from './sources.js';
 import { mineCandidates } from './mine.js';
 import { scoreRun, RUN_INTERVAL_H } from './score.js';
@@ -63,15 +64,11 @@ export async function runPipeline({ store, budgetMs = 22_000, trigger = 'schedul
   const started = Date.now();
   const deadline = started + budgetMs - 1500; // 保存のための余白を残す
 
-  // Scheduled / manual / bootstrap all share a best-effort lock.
-  // Netlify Blobs has no compare-and-swap: this mitigates common overlaps but
-  // is NOT a distributed mutex. Preserve the acquisition token on release.
-  const lock = await store.get(KEYS.lock);
-  if (lock && Date.now() - lock.at < LOCK_TTL_MS && Date.now() >= lock.at) {
-    return { skipped: true, reason: 'locked' };
-  }
-  const lockAt = Date.now();
-  await store.set(KEYS.lock, { at: lockAt, trigger });
+  // Scheduled / manual / bootstrap all share one lock. On Netlify Blobs it is
+  // taken with a conditional write (ETag), so two concurrent requests cannot both
+  // run. Preserve the acquisition token on release.
+  const lockAt = await acquireLock(store, KEYS.lock, LOCK_TTL_MS, trigger);
+  if (lockAt === null) return { skipped: true, reason: 'locked' };
 
   try {
     const [reports, lexicon, meta] = await Promise.all([
