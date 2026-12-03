@@ -8,6 +8,7 @@
 import { readdir, writeFile, readFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkPublicBoundary } from './public-boundary.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE_URL = process.env.URL || process.env.DEPLOY_PRIME_URL || 'https://undercurrent.netlify.app';
@@ -113,12 +114,14 @@ async function stampAssets() {
   return n;
 }
 
+checkPublicBoundary(root);
 const modules = await verifyModules();
 const stamped = await stampAssets();
 await checkBrowserSyntax();
 await writeSitemap();
 await writeRobots();
 const info = await writeBuildInfo();
+checkPublicBoundary(root);
 
 console.log(`[build] verified ${modules.length} modules`);
 console.log(`[build] asset versions stamped: ${stamped}`);
