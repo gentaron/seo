@@ -10,8 +10,9 @@ import { KEYS } from '../lib/pipeline.js';
 import { AI_KEYS } from '../lib/ai/pipeline.js';
 import { buildExport } from '../lib/export.js';
 import { json, error, preflight, CORS_HEADERS } from '../lib/http.js';
+import { withCompliance } from '../lib/rights.js';
 
-export default async function handler(request) {
+async function handler(request) {
   if (request.method === 'OPTIONS') return preflight();
   if (request.method !== 'GET') return error('GET only', 405);
   const store = await openStore();
@@ -29,3 +30,6 @@ export default async function handler(request) {
   }
   return json({ ok: true, ...out, chars: out.all.length }, { cache: 'public, max-age=60, s-maxage=120' });
 }
+
+/* 権利台帳の関門 (netlify/lib/rights.js)。許諾が揃うまで 451 を返し、保存領域にも触れない */
+export default withCompliance('/api/export', handler);

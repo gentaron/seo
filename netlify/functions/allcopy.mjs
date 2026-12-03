@@ -5,6 +5,7 @@ import { buildAllCopy } from '../lib/allcopy.js';
 import { buildCompact } from '../lib/compact.js';
 import { defsFor, DEFS_KEY } from '../lib/defs.js';
 import { json, error, preflight, CORS_HEADERS } from '../lib/http.js';
+import { withCompliance } from '../lib/rights.js';
 
 const PAGE_SIZE = 30;
 const CACHE_CONTROL = 'public, max-age=60, s-maxage=120';
@@ -45,7 +46,7 @@ function groupPage(group, offset) {
   return { id, label, note, count: items.length, items: items.slice(offset, offset + PAGE_SIZE) };
 }
 
-export default async function handler(request) {
+async function handler(request) {
   if (request.method === 'OPTIONS') return preflight();
   if (request.method !== 'GET') return error('GET only', 405);
 
@@ -100,3 +101,6 @@ export default async function handler(request) {
 export function _resetCache() {
   cache = undefined;
 }
+
+/* 権利台帳の関門 (netlify/lib/rights.js)。許諾が揃うまで 451 を返し、保存領域にも触れない */
+export default withCompliance('/api/allcopy', handler);

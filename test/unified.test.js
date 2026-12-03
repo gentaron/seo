@@ -1,3 +1,6 @@
+import './_cleared.js';
+import { clearedRegistry } from './helpers.js';
+import { useRegistryForTesting } from '../netlify/lib/rights.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { memoryStore } from '../netlify/lib/store.js';
@@ -35,6 +38,10 @@ test('bridge retains separately labeled observations when QAIZ is not configured
 
 test('bridge reads only observed, evidenced QAIZ feed items', async () => {
   process.env.QAIZ_PUBLIC_URL = 'https://qaiz.example.org';
+  // 外向きの関門は台帳に載ったホストしか通さない。この検査のためだけに写しへ足す
+  const reg = clearedRegistry();
+  reg.sources.find((s) => s.id === 'qaiz').hosts.push('qaiz.example.org');
+  useRegistryForTesting(reg);
   const oldFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {
     assert.equal(url, 'https://qaiz.example.org/api/feed');
@@ -50,6 +57,7 @@ test('bridge reads only observed, evidenced QAIZ feed items', async () => {
   } finally {
     globalThis.fetch = oldFetch;
     delete process.env.QAIZ_PUBLIC_URL;
+    useRegistryForTesting(clearedRegistry());
   }
 });
 

@@ -1,0 +1,90 @@
+# COMPLIANCE — 権利台帳と 3 つの関門
+
+2026-12-03 から、Undercurrent は **deny-by-default** で動く。第三者のデータは、所有者 (人間) が
+利用条件と許諾を確認して権利台帳に記録したものだけを取得・公開する。初期状態では
+**どのデータ源も許諾していない** ので、潮流・ネットスラング大全・語の定義・AI Pulse・世界の出来事・
+統合観測・オールコピー・RSS・書き出しは、取得も公開も止まっている。
+
+公開しているのは自前の内容だけ: トップ・方法論・権利台帳・規約類 (`public/`) と `/api/compliance`。
+
+蓄積済みのデータ (Netlify Blobs) は **消していない**。読み出し口を閉じただけ。観測パイプラインは
+許諾された媒体が 1 つも無ければ錠にも保存領域にも触れずに終わるので、何も上書きされない。
+
+背景は 2026-12-03 の国際法規制調査 (SNS・辞書サイト・報道の規約と著作権 / GDPR・APPI・PDPA /
+EU AI Act 第 50 条)。
+
+---
+
+## 権利台帳 `netlify/lib/data_rights.json`
+
+手で編集する台帳 (生成物ではない)。`netlify/lib/rights.js` が読む。
+
+```json
+{
+  "id": "reddit",
+  "hosts": ["www.reddit.com", "old.reddit.com"],   // 先頭が "." なら配下のサブドメイン全部
+  "usedFor": ["trends", "ai"],                     // trends | ai | definitions | unified
+  "licenseStatus": "blocked",                      // cleared | unverified | blocked
+  "automatedAccess": "unknown",                    // allowed | prohibited | unknown
+  "commercialUse": "unknown",
+  "redistribution": "unknown",
+  "mcpDistribution": "blocked",
+  "reviewedAt": null, "reviewer": null, "evidence": []
+}
+```
+
+コード側の出所 ID は `rights.js` の `ALIASES` で台帳の ID に寄せる (`hfmodels` → `huggingface` など)。
+
+### 許諾の付け方 (所有者だけが行う)
+
+1. 規約・契約・書面の許諾を読む。読んだ版の URL と日付を控える
+2. `licenseStatus` を `cleared` にし、`reviewer`・`reviewedAt` (YYYY-MM-DD)・`evidence` を埋める。
+   **どれかが欠ければ cleared と書いても通らない** (テストが検査する)
+3. 許された用途だけ `allowed` にする: 取得 = `automatedAccess` / 公開 = 取得 + `redistribution` +
+   `commercialUse` / MCP 配布 = 公開 + `mcpDistribution`
+4. `npm test` を通す。`test/compliance.test.js` の「出荷時の状態」は、許諾を登録したら合わせて更新する
+
+**AI エージェントやスクリプトは cleared にしない。** 調べた結果を `notes` に書くまで。
+
+### 機能ごとの確認 `features`
+
+| 名前 | 対象 | 開ける条件 |
+|---|---|---|
+| `personal-data` | 投稿者名・投稿の抜粋を含む表示 (feed・rss・export・lexicon・term・ai・allcopy・health) | 適法根拠・削除対応・規約の確認 |
+| `ai-generated-text` | 機械生成の説明文・要約 (ai・allcopy・intelligence・unified) | 透明性表示 (EU AI Act 第 50 条) の実装と確認 |
+
+## 3 つの関門
+
+1. **取得**: `installEgressGuard()` が `globalThis.fetch` を包み、取得が許諾された出所のホスト以外への
+   要求をネットワークに出す前に拒否する (`EgressBlockedError`)。全 Function の入口 (`withCompliance`) と
+   定期観測 (`collect.mjs`・`ai-collect.mjs`) で入れる。`runPipeline` / `runAiPipeline` は許諾された媒体だけを回す
+2. **公開**: `SURFACES` が公開面と依存する出所群・機能の対応表。**載っていないパスは常に 451**。
+   止めた公開面は処理に入る前に `451 Unavailable For Legal Reasons` と理由・不足している出所を返す。
+   手動更新 (`/api/refresh`・`/api/ai-refresh`) は認証より前に止める
+3. **MCP**: 依存する公開面が MCP 配布まで許諾されていない道具は `tools/list` に出さず、呼ばせない。
+   今出ているのは `undercurrent_rights` だけ
+
+旧画面 (`/`・`/ai/`・`/all/` とその assets) は `legacy/public/` に退避し、配信していない
+(`/ai/*`・`/all/*`・`/export/*` はトップへ 302)。
+
+## 下流・連携への影響
+
+- QAIZ は `/api/intelligence` を読んでいた → 451。QAIZ 側も同じ方針で止まっている
+- `/api/unified` は QAIZ の `/api/feed` を読む → 両側とも 451
+- 451 を「停止中」として扱い、古い値を新しいものとして表示しないこと。本文の形は変えていない
+
+## 運用で残っていること (コードの外)
+
+- 連絡先は GitHub Issue と note。専用のメールアドレスを用意できたら `public/legal/contact.html` を差し替える
+- 著作権・個人情報保護・AI 規制の判断は、各国の専門家の確認を受けていない。このコードは
+  「確認が済むまで出さない」ための仕組みであって、法的な助言ではない
+
+
+## 公開境界の追加強化 (2026-12-03)
+
+- 外向き通信は HTTPS の標準ポート・認証情報なしの URL のみ許容し、リダイレクトを自動追跡しない。
+- 公開台帳は状態と確認日などの最小限の情報のみ。確認者の実名・契約書・内部メモ・秘密の証拠 URL は公開 Git にコミットしない。証拠はアクセス制限された場所に保管し、台帳には非機密の参照 ID を記録する。
+- ビルド時に public/ のファイル名を明示的な許可リストで検査する。シンボリックリンクや未審査アセットを拒否する。許可済みファイルへのデータ混入を防ぐ内容レビューも別途必要。
+- 旧データの再公開前に、取得時の許諾・保存権限・削除義務・由来を確認する。第三者の情報源を一件も cleared にしていない。
+- 既存の Git 履歴、過去のデプロイ、プレビュー、CDN キャッシュ、ストレージのアクセス権はこの変更では消えない。別途監査・必要に応じて失効または適法な削除を行う。
+- 独立した非公開研究環境を構築するときも、取得自体の権限が不明な出所は停止し続ける。公開環境から非公開ストレージへの読み取り権限は付与しない。

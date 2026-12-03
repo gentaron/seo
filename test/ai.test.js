@@ -1,3 +1,4 @@
+import './_cleared.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { extractEntities, isAiContext } from '../netlify/lib/ai/lexicon.js';

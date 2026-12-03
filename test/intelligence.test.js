@@ -1,3 +1,4 @@
+import './_cleared.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { prepareSignals, isGenericTerm, buildWorldBrief } from '../netlify/lib/intelligence.js';

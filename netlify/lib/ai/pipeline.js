@@ -5,8 +5,10 @@
  * 既存の Undercurrent とは別のキー（ai-*）に保存し、互いの観測を邪魔しない。
  */
 
+import { acquireLock } from '../store.js';
 import { AI_SOURCES, AI_SOURCE_MAP, collectAiSignals } from './sources.js';
 import { analyzeAi, FAMILY } from './engine.js';
+import { collectable } from '../rights.js';
 
 export const AI_KEYS = { latest: 'ai-latest', ledger: 'ai-ledger', lock: 'ai-lock', meta: 'ai-meta' };
 export const AI_INTERVAL_MIN = 60; // ai-collect.mjs の cron と揃える
@@ -25,18 +27,21 @@ export async function runAiPipeline({ store, budgetMs = 22_000, trigger = 'sched
   const started = Date.now();
   const deadline = started + budgetMs - 1500;
 
-  const lock = await store.get(AI_KEYS.lock);
-  if (lock && Date.now() - lock.at < LOCK_TTL_MS && Date.now() >= lock.at) return { skipped: true, reason: 'locked' };
-  const lockAt = Date.now();
-  await store.set(AI_KEYS.lock, { at: lockAt, trigger });
+  // 権利台帳で取得が許諾された媒体だけを回す。1 つも無ければ、錠にも保存領域にも触れずに終わる
+  const only = collectable(AI_SOURCES.map((s) => s.id));
+  if (!only.length) return { skipped: true, reason: 'rights', message: '取得が許諾された媒体が無い (netlify/lib/data_rights.json)' };
+
+  // 条件付き書き込みで不可分に取る (同時の手動観測が 2 本走らない)
+  const lockAt = await acquireLock(store, AI_KEYS.lock, LOCK_TTL_MS, trigger);
+  if (lockAt === null) return { skipped: true, reason: 'locked' };
 
   try {
     const [reports, ledger] = await Promise.all([
-      collectAiSignals({ deadline }),
+      collectAiSignals({ deadline, only }),
       store.get(AI_KEYS.ledger).then((v) => v || {}),
     ]);
     const signals = reports.flatMap((r) => r.signals);
-    const sources = AI_SOURCES.map(({ id, label, fam, weight }) => {
+    const sources = AI_SOURCES.filter((s) => only.includes(s.id)).map(({ id, label, fam, weight }) => {
       const r = reports.find((x) => x.id === id);
       return { id, label, fam, famLabel: FAMILY[fam]?.label || fam, weight, ok: !!r?.ok, count: r?.count ?? 0, ms: r?.ms ?? 0, error: r?.error };
     });

@@ -2,6 +2,14 @@
 
 Undercurrent — 世界のニッチ潮流・重要情報観測
 
+## 権利台帳 (最優先)
+
+- 第三者のデータは `netlify/lib/data_rights.json` で所有者が許諾を確認したものだけを使う (deny-by-default)。
+  **エージェントは台帳を cleared にしない。** 調べた結果は `notes` に書くまで
+- 新しいデータ源は `unverified` で台帳に登録し、新しい API は `netlify/lib/rights.js` の `SURFACES` に足して
+  `export default withCompliance('/api/<name>', handler)` で包む。関門を迂回するコードを書かない
+- 検証は `npm test` と `npm run build`。詳細は `COMPLIANCE.md`
+
 <!-- ecosystem:begin (自動生成: gentaron/infocollect の ecosystem/registry.json から。手で直さない) -->
 
 ## エコシステム（このリポジトリの外側）

@@ -11,6 +11,7 @@ import { KEYS } from '../lib/pipeline.js';
 import { lifeStage } from '../lib/score.js';
 import { termKey } from '../lib/text.js';
 import { json, preflight } from '../lib/http.js';
+import { withCompliance } from '../lib/rights.js';
 
 const SORTS = {
   recent: (a, b) => b.last - a.last || b.peak - a.peak,
@@ -21,7 +22,7 @@ const SORTS = {
   runs: (a, b) => b.runs - a.runs,
 };
 
-export default async function handler(request) {
+async function handler(request) {
   if (request.method === 'OPTIONS') return preflight();
   const url = new URL(request.url);
   const p = url.searchParams;
@@ -83,3 +84,6 @@ export default async function handler(request) {
     { cache: 'public, max-age=60, s-maxage=300' },
   );
 }
+
+/* 権利台帳の関門 (netlify/lib/rights.js)。許諾が揃うまで 451 を返し、保存領域にも触れない */
+export default withCompliance('/api/lexicon', handler);

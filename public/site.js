@@ -1,0 +1,98 @@
+/*
+ * Undercurrent の静的ページ用スクリプト。自前の API (/api/compliance) だけを読む。
+ * API の文字列はテキストノードとしてしか入れない (HTML として解釈させない)。
+ */
+(() => {
+  "use strict";
+
+  const $ = (sel) => document.querySelector(sel);
+  function el(tag, attrs, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === "class") n.className = v;
+      else n.setAttribute(k, String(v));
+    }
+    for (const k of kids.flat()) {
+      if (k === null || k === undefined || k === false) continue;
+      n.append(k instanceof Node ? k : document.createTextNode(String(k)));
+    }
+    return n;
+  }
+  async function getJson(path) {
+    const res = await fetch(path, { cache: "no-store", headers: { Accept: "application/json" } });
+    if (!res.ok) throw new Error(`${path}: HTTP ${res.status}`);
+    return res.json();
+  }
+  function fail(target, err) {
+    target.replaceChildren(el("p", { class: "muted" }, `読み込めませんでした (${err.message})。時間をおいて再読み込みしてください。`));
+  }
+  const badge = (status) => el("span", { class: `badge ${status}` }, {
+    cleared: "許諾確認済み", unverified: "未確認 (停止)", blocked: "停止", open: "公開中", closed: "停止中",
+  }[status] ?? status);
+  const USED = { trends: "潮流", ai: "AI Pulse", definitions: "語の定義", unified: "統合観測" };
+
+  let cache = null;
+  const compliance = () => (cache ??= getJson("/api/compliance"));
+
+  async function renderStatus() {
+    const box = $("#status");
+    if (!box) return;
+    try {
+      const r = await compliance();
+      const own = ["/api/compliance", "/api/mcp"];
+      const open = (r.summary?.surfacesOpen ?? []).filter((p) => !own.includes(p));
+      box.replaceChildren(el("p", {}, open.length
+        ? `許諾を確認したデータによる公開面: ${open.join(", ")}`
+        : `潮流・ネットスラング・AI Pulse・世界の出来事は、すべて停止中です (許諾を確認したデータ源: ${r.summary?.cleared ?? 0} 件)。`));
+    } catch (e) { fail(box, e); }
+  }
+
+  async function renderRights() {
+    const box = $("#rights");
+    if (!box) return;
+    try {
+      const r = await compliance();
+      const s = r.summary ?? {};
+      box.replaceChildren(
+        el("div", { class: "notice" },
+          el("p", {}, `登録しているデータ源 ${s.sources ?? 0} 件のうち、所有者が許諾を確認したもの: ${s.cleared ?? 0} 件。`),
+          el("p", {}, `公開中の API: ${(s.surfacesOpen ?? []).join(", ") || "なし"}`),
+          el("p", { class: "muted small" }, `台帳の更新日: ${r.registryUpdatedAt ?? "—"} / 方針: ${r.policy ?? "—"}`),
+        ),
+        el("h2", {}, "データ源"),
+        el("div", { class: "table-wrap" },
+          el("table", {},
+            el("thead", {}, el("tr", {}, ["データ源", "状態", "用途", "取得", "公開", "確認日"].map((h) => el("th", {}, h)))),
+            el("tbody", {}, (r.sources ?? []).map((x) => el("tr", {},
+              el("td", {}, x.name),
+              el("td", {}, badge(x.licenseStatus)),
+              el("td", {}, (x.usedFor ?? []).map((u) => USED[u] ?? u).join(", ")),
+              el("td", {}, x.effective?.collect ? "可" : "停止"),
+              el("td", {}, x.effective?.publish ? "可" : "停止"),
+              el("td", {}, x.reviewedAt ?? "未確認"),
+            ))),
+          ),
+        ),
+        el("h2", {}, "機能ごとの確認"),
+        el("ul", { class: "plain" }, Object.entries(r.features ?? {}).map(([k, f]) =>
+          el("li", {}, badge(f.status), " ", el("strong", {}, k)))),
+        el("h2", {}, "公開面 (API)"),
+        el("div", { class: "table-wrap" },
+          el("table", {},
+            el("thead", {}, el("tr", {}, ["パス", "内容", "状態", "理由"].map((h) => el("th", {}, h)))),
+            el("tbody", {}, (r.surfaces ?? []).map((x) => el("tr", {},
+              el("td", {}, el("code", {}, x.path)),
+              el("td", {}, x.label),
+              el("td", {}, badge(x.open ? "open" : "closed")),
+              el("td", { class: "small" }, (x.reasons ?? []).join(" / ") || "—"),
+            ))),
+          ),
+        ),
+      );
+    } catch (e) { fail(box, e); }
+  }
+
+  renderStatus();
+  renderRights();
+})();

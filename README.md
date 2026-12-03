@@ -1,5 +1,9 @@
 # Undercurrent（アンダーカレント）
 
+> **2026-12-03 から観測の取得・公開を停止中 (deny-by-default)。** 第三者のデータは、所有者が許諾を確認して
+> 権利台帳 (`netlify/lib/data_rights.json`) に登録したものだけを扱う。現在の許諾は 0 件なので、以下に書いた
+> 機能はすべて 451 を返す。公開しているのは自前のページと `/api/compliance` だけ。詳細は [COMPLIANCE.md](COMPLIANCE.md)。
+
 **世界のニッチ潮流＆ネットスラング大全。**
 SNS やコミュニティを 3 時間ごとに自動で巡回して、「半日経ったら全部入れ替わっている」レベルの話題や新語を拾い出し、フィード形式で流します。拾った語は自動で台帳に蓄積され、そのまま **ネットスラング大全** になります。
 
@@ -99,7 +103,7 @@ netlify deploy --build --prod
 | `GET /api/rss?lang=&min=` | 最新の潮流を RSS 2.0 で配信 |
 | `GET /api/history` | 観測ごとの上位語の履歴 |
 | `POST /api/refresh` | 手動で観測（クールダウン 15 分・全ユーザー共通） |
-| `GET /api/health?src=reddit,misskey` | 各ソースへの接続確認（結果は保存しない） |
+| `GET /api/health?src=reddit,misskey` | 各ソースへの接続確認（直近 10 分の結果を共有。`src` は絞り込みのみ。→ 14 章） |
 | `POST /api/mcp` | MCP 窓口（Claude / ChatGPT のコネクタ用。→ 13 章） |
 
 ## 5. ローカル開発
@@ -243,6 +247,21 @@ MIT
 | `search` / `fetch` | ChatGPT のコネクタ・Deep Research 用（`term:<語>` / `group:<ID>`） |
 
 長い結果は黙って切らず、末尾に `char_offset` の続き位置を書きます。中身は既存の API ハンドラを内部で呼ぶだけなので、画面と同じデータ・同じ免責になります。
+
+結果は `<untrusted-data>` で囲みます（SNS やスラングの用例に書かれた指示に AI が従わないように）。本文 64 KiB・バッチ 16 件・接続元 IP ごとに毎分 60 要求までです（インスタンス単位のベストエフォート）。
+
+## 14. セキュリティ
+
+| 対象 | 守り方 |
+| --- | --- |
+| 画面 | `netlify.toml` で CSP（`script-src 'self'` のみ・`object-src 'none'`・`form-action 'self'`）・HSTS・`nosniff`・`X-Frame-Options` |
+| API の応答 | `nosniff` を付ける。MCP は `default-src 'none'` の CSP も |
+| `GET /api/health` | 直近 10 分の診断結果を返すだけ。古ければロックを取れた 1 本だけが診断し直す。`?src=` は絞り込みのみ。その場で診断するには `Authorization: Bearer <REFRESH_TOKEN>`（16 文字以上、Netlify の環境変数） |
+| 観測の実行ロック | Netlify Blobs の条件付き書き込み（ETag）で取る。同時の手動観測が 2 本走らない |
+| `POST /api/refresh`・`/api/ai-refresh` | 画面のボタンから使うので認証なし。全員共通のクールダウン（15 分・10 分）と実行ロックで連打を吸収 |
+| CI | Actions はコミット SHA で固定、Dependabot が更新。`detect-secrets` で秘密情報の混入を検査 |
+
+確実なレート制限は CDN 側の役目です。Netlify のダッシュボードで `/api/mcp`・`/api/health` に IP 単位の制限ルールを置けるかは、設定時点のプランの案内で確認してください。
 
 <!-- ecosystem:begin (自動生成: gentaron/infocollect の ecosystem/registry.json から。手で直さない) -->
 

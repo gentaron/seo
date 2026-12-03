@@ -1,3 +1,4 @@
+import './_cleared.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { termKey, detectLang, slangness, isPlausibleTerm, stripHtml } from '../netlify/lib/text.js';

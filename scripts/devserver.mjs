@@ -41,6 +41,12 @@ if (MOCK) {
   const { runPipeline } = await import('../netlify/lib/pipeline.js');
   const { wrapAiMockFetch, seedAiHistory } = await import('./mock-ai.mjs');
   const { runAiPipeline } = await import('../netlify/lib/ai/pipeline.js');
+  // モックの観測データを作るためだけに、台帳を全許諾の写しに差し替える (本番では呼ばない)
+  if (process.argv.includes('--cleared')) {
+    const { useRegistryForTesting } = await import('../netlify/lib/rights.js');
+    const { clearedRegistry } = await import('../test/helpers.js');
+    useRegistryForTesting(clearedRegistry());
+  }
   const base = Date.now();
   globalThis.fetch = wrapAiMockFetch(makeMockFetch({ base }), { base });
   globalThis.__UNDERCURRENT_STORE__ = memoryStore();
@@ -104,7 +110,8 @@ async function serveStatic(res, pathname) {
     const info = await stat(filePath);
     if (info.isDirectory()) filePath = join(filePath, 'index.html');
   } catch {
-    filePath = join(PUBLIC, 'index.html'); // SPA 的フォールバック
+    // Netlify の Pretty URLs と同じく /rights → rights.html。無ければ 404
+    filePath = `${filePath}.html`;
   }
   try {
     const data = await readFile(filePath);
