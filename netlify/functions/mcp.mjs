@@ -220,7 +220,7 @@ export const server = {
   title: 'Undercurrent — 世界のニッチ潮流・重要情報観測',
   version: '1.0.0',
   instructions:
-    '2026-12-03 から deny-by-default。許諾を確認していないデータ源に依存する道具は一覧に出ない (undercurrent_rights で理由を確認できる)。'
+    '一般情報のキュレーションと記述的社会観測専用。投資助言・売買推奨・投資戦略・勧誘には用いない。公開面の独立審査が必要。2026-12-03 から deny-by-default。許諾を確認していないデータ源に依存する道具は一覧に出ない (undercurrent_rights で理由を確認できる)。'
     + 'Undercurrent の観測データ（読み取り専用）。全体を一度に読みたいときは undercurrent_allcopy（まず format=index で目次）。'
     + '出来事はすべて未検証の候補で、impact は編集上の優先度にすぎない。欠損は欠損として扱い、0 や中立と読み替えないこと。'
     + 'generatedAt は収集時刻で、元記事の公開時刻ではない。'

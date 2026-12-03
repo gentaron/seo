@@ -22,6 +22,83 @@
       "reviewedAt": null,
       "evidence": [],
       "notes": "SNS 投稿者のユーザー名・本文の抜粋など個人データを含む表示。GDPR / APPI / PDPA の適法根拠と削除対応の確認が済むまで出さない。"
+    },
+    "public-curation:/api/health": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/feed": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/rss": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/export": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/history": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/lexicon": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/term": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/ai": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/allcopy": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/intelligence": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
+    },
+    "public-curation:/api/unified": {
+      "status": "blocked",
+      "reviewer": null,
+      "reviewedAt": null,
+      "evidence": [],
+      "notes": "公開面ごとの審査。非推奨の記述的出力への再設計、権利・適用法・表示・データ由来を確認するまで停止。"
     }
   },
   "sources": [
