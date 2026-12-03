@@ -40,7 +40,7 @@ const check = (name, cond, detail = '') => {
 const shot = async (name) => SHOT_DIR && page.screenshot({ path: `${SHOT_DIR}/${name}.png`, fullPage: false });
 
 
-const PAGES = ['/', '/methodology', '/rights', '/legal/', '/legal/terms', '/legal/privacy', '/legal/disclaimer', '/legal/contact'];
+const PAGES = ['/', '/methodology', '/philosophy', '/rights', '/legal/', '/legal/terms', '/legal/privacy', '/legal/disclaimer', '/legal/contact'];
 for (const [label, vp] of [['pc', { width: 1360, height: 900 }], ['mobile', { width: 375, height: 812 }]]) {
   await page.setViewportSize(vp);
   for (const p of PAGES) {

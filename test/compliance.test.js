@@ -235,3 +235,12 @@ test("public boundary: removing all source group entries cannot reopen legacy en
   reg.sources = reg.sources.filter(s => !s.usedFor.includes("trends"));
   assert.equal(decide("/api/feed", "publish", reg).allowed, false);
 });
+
+test("philosophy: eight principles, static content", () => {
+ const html = readFileSync(new URL("../public/philosophy.html", import.meta.url), "utf8");
+ assert.equal((html.match(/class="principle card"/g) || []).length, 8);
+ for (const title of ["自然に生きる","執着しない","隣人を愛する","自分で考え、価値ある問いを立てる","現実を直視する","行動し、価値を創造する","生命と時間を大切にする","自分自身を絶対視しない"]) assert.ok(html.includes(title), title);
+ assert.ok(html.includes("生命と時間の有限性"));
+ assert.ok(html.includes("人生は解き尽くすべき問題ではない。生きるものでもあるのだから。"));
+ assert.doesNotMatch(html, /\/api\/|<iframe\b|<script\b/i);
+});

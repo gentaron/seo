@@ -22,6 +22,7 @@ const allowed = new Set([
   "legal/terms.html",
   "manifest.webmanifest",
   "methodology.html",
+  "philosophy.html",
   "rights.html",
   "robots.txt",
   "site.css",

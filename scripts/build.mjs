@@ -34,8 +34,8 @@ async function verifyModules() {
 }
 
 /* 配信している自前のページ (旧画面は legacy/public/ に退避して配信しない) */
-const PAGES = ['/', '/methodology', '/rights', '/legal/', '/legal/terms', '/legal/privacy', '/legal/disclaimer', '/legal/contact'];
-const HTML = ['public/index.html', 'public/methodology.html', 'public/rights.html',
+const PAGES = ['/', '/methodology', '/philosophy', '/rights', '/legal/', '/legal/terms', '/legal/privacy', '/legal/disclaimer', '/legal/contact'];
+const HTML = ['public/index.html', 'public/methodology.html', 'public/philosophy.html', 'public/rights.html',
   ...['index', 'terms', 'privacy', 'disclaimer', 'contact'].map((f) => `public/legal/${f}.html`)];
 
 async function writeSitemap() {
