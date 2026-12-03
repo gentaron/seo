@@ -1,12 +1,12 @@
 {
-  "name": "Undercurrent｜ニッチ潮流＆ネットスラング大全",
+  "name": "Undercurrent｜観測ノート",
   "short_name": "Undercurrent",
-  "description": "世界中の SNS・コミュニティを 3 時間ごとに巡回し、半日で入れ替わるニッチな話題と新語を観測するレーダー。",
+  "description": "世界のニッチな潮流を観測する個人のプロジェクト。第三者データは許諾を確認したものだけを扱い、現在は観測の公開を停止しています。",
   "lang": "ja",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#202124",
-  "theme_color": "#202124",
+  "background_color": "#111113",
+  "theme_color": "#111113",
   "icons": [
     {
       "src": "/icons/undercurrent/icon-192.png",

@@ -2,343 +2,72 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Undercurrent｜世界のニッチ潮流＆ネットスラング大全</title>
-<meta name="description" content="Bluesky・Misskey・Mastodon・Reddit・ニコニコ・はてブ・Urban Dictionary など 14 の無料ソースを 3 時間ごとに巡回。半日で入れ替わるレベルのニッチな話題と新語を自動で検出し、ネットスラング大全として蓄積します。">
-<meta name="theme-color" content="#fbfbfd" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
-<meta property="og:type" content="website">
-<meta property="og:title" content="Undercurrent｜世界のニッチ潮流＆ネットスラング大全">
-<meta property="og:description" content="半日で全部入れ替わる、SNS の底流を観測するレーダー。">
-<meta property="og:image" content="/assets/ogp.svg">
-<meta property="og:locale" content="ja_JP">
-<meta name="twitter:card" content="summary_large_image">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Undercurrent は Genesis Vault の観測ノート。第三者データは許諾を確認したものだけを扱う方針で、現在は自前の内容 (方法論・権利台帳・規約) だけを公開しています。">
+<meta name="robots" content="index,follow">
+<meta name="theme-color" content="#111113">
+<title>Undercurrent</title>
 <link rel="icon" type="image/svg+xml" href="/icons/undercurrent/favicon.svg">
 <link rel="icon" type="image/png" sizes="192x192" href="/icons/undercurrent/icon-192.png">
 <link rel="apple-touch-icon" href="/icons/undercurrent/icon-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="alternate" type="application/rss+xml" title="Undercurrent RSS" href="/api/rss">
-<link rel="stylesheet" href="/assets/app.css">
-<script src="/assets/ai-theme.js"></script>
-<link rel="stylesheet" href="/assets/editorial.css">
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js" defer></script>
 </head>
-<body class="uc-main">
-<a class="skip" href="#main">本文へスキップ</a>
-
+<body>
+<a class="skip" href="#content">本文へ</a>
 <header class="top">
-  <div class="top__in">
-    <a class="brand" href="/" aria-label="Undercurrent トップ">
-      <span class="brand__mark" aria-hidden="true">
-        <svg viewBox="0 0 32 32"><path d="M3 13c3.8-3.6 7.6-3.6 11.4 0s7.6 3.6 11.4 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" opacity=".4"/><path d="M3 20c3.8-3.6 7.6-3.6 11.4 0s7.6 3.6 11.4 0" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>
-      </span>
-      <span class="brand__txt"><strong>Undercurrent</strong></span>
-    </a>
-
-    <div class="pulse" id="pulse" aria-live="polite">
-      <span class="pulse__dot" aria-hidden="true"></span>
-      <span id="pulse-text">読み込み中…</span>
-    </div>
-
-    <div class="top__act">
-      <a class="navlink" href="/all/" title="取ってきた情報を詳細まで全部表示してコピー">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>オールコピー</span>
-      </a>
-      <a class="tablink-ai" href="/ai/" title="AI・テックでいま本当に流行っているもの（毎時更新）"><span aria-hidden="true">✦</span> AI Pulse</a>
-      <button class="iconbtn" id="refresh" type="button" title="今すぐ観測（15分クールダウン）" aria-label="今すぐ観測">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      </button>
-      <button class="iconbtn" id="theme" type="button" title="配色を切り替え" aria-label="配色を切り替え">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
-      </button>
-    </div>
-  </div>
-
-  <div class="tabbar">
-    <nav class="tabs" role="tablist" aria-label="表示切り替え">
-      <button role="tab" class="tab" data-tab="world" aria-selected="true">重要情報レーダー</button>
-      <button role="tab" class="tab" data-tab="board" aria-selected="false">SNSトレンド</button>
-      <button role="tab" class="tab" data-tab="feed" aria-selected="false">潮流フィード</button>
-      <button role="tab" class="tab" data-tab="lexicon" aria-selected="false">スラング大全</button>
-      <button role="tab" class="tab" data-tab="notes" aria-selected="false">ネタ帳 <span class="count" id="notes-count">0</span></button>
-      <button role="tab" class="tab" data-tab="raw" aria-selected="false">生データ</button>
-      <button role="tab" class="tab" data-tab="sources" aria-selected="false">観測網</button>
-      <a class="tablink-all" href="/all/">オールコピー</a>
+  <div class="top-inner">
+    <a class="brand" href="/">Undercurrent<small>観測ノート</small></a>
+    <nav class="nav" aria-label="サイト案内">
+      <a href="/" aria-current="page">ホーム</a>
+      <a href="/methodology">方法論</a>
+      <a href="/rights">権利台帳</a>
+      <a href="/legal/">規約・方針</a>
     </nav>
   </div>
-
-  <div class="ticker" aria-hidden="true"><div class="ticker__track" id="ticker"></div></div>
 </header>
-<div class="cross-link"><a href="https://qaiz.gen5wx.workers.dev/?tab=unified" target="_blank" rel="noopener noreferrer">世界 × 市場 × 現実世界を統合観測する <span aria-hidden="true">↗</span></a><span>真偽未検証の話題と市場分析は分けて表示</span></div>
+<main id="content">
+<h1>Undercurrent — 観測ノート</h1>
+<p>Undercurrent は、世界のネットで生まれては消えていく小さな潮流 (新しい言葉・ミーム・AI 業界の動き) を観測するための個人のプロジェクトです。運営は Genesis Vault (ミナ・エウレカ)。</p>
+<div class="notice stop" role="status">
+  <p><strong>観測の公開を停止しています。</strong>Undercurrent は、第三者のデータ (SNS・コミュニティ・辞書サイト・ニュース・検索トレンド・公的機関の配信など) を、所有者が利用条件と許諾を確認して権利台帳に登録したものしか取得も公開もしない方針に切り替えました。現在、許諾を確認したデータ源はありません。</p>
+  <p>蓄積済みのデータは消さず、公開だけを止めています。理由と現在の状態は <a href="/rights">権利台帳</a> にあります。</p>
+</div>
+<div id="status" class="muted small" aria-live="polite"></div>
 
-<main id="main" class="wrap">
-  <!-- ============ トレンド一覧（Google トレンド風・検索不要） ============ -->
-  <section class="panel" data-panel="board" hidden>
-    <div class="board-head">
-      <div>
-        <p class="eyebrow">NICHE TRENDS</p>
-        <h1 class="h1">いま、ネットの底で<br class="sp">動いているもの。</h1>
-        <p class="lede" id="board-sub">検索しなくても、観測したトレンドを全部ここに並べます。</p>
-      </div>
-    </div>
-    <div class="filters board-filters">
-      <div class="seg" role="group" aria-label="地域" id="b-region">
-        <button class="is-on" data-v="">全世界</button>
-        <button data-v="ja">日本</button>
-        <button data-v="en">英語圏</button>
-      </div>
-      <div class="seg" role="group" aria-label="期間" id="b-window">
-        <button data-v="4">過去4時間</button>
-        <button data-v="24">過去24時間</button>
-        <button data-v="48">過去48時間</button>
-        <button class="is-on" data-v="">すべて</button>
-      </div>
-      <select id="b-cat" aria-label="カテゴリ">
-        <option value="">すべてのカテゴリ</option>
-        <option value="sns">SNS</option>
-        <option value="community">コミュニティ</option>
-        <option value="slang">スラング・ミーム</option>
-        <option value="video">動画</option>
-        <option value="tech">テック</option>
-        <option value="mainstream">ニュース・一般</option>
-      </select>
-      <select id="b-sort" aria-label="並び順">
-        <option value="score">注目度順（社会的影響度とは別）</option>
-        <option value="vel">伸び率順</option>
-        <option value="first">開始が新しい順</option>
-        <option value="spread">拡散範囲順</option>
-      </select>
-      <label class="toggle"><input type="checkbox" id="b-active"> 上昇中のみ</label>
-    </div>
-    <div class="board-wrap">
-      <table class="board">
-        <thead>
-          <tr><th class="c-rank">#</th><th>トレンド</th><th class="c-heat">注目度</th><th class="c-vel">伸び</th><th class="c-start">開始</th><th class="c-spark">推移（直近）</th><th class="c-src">出ている場所</th></tr>
-        </thead>
-        <tbody id="board"></tbody>
-      </table>
-    </div>
-    <div class="empty" id="board-empty" hidden>条件に合うトレンドがありません。</div>
-  </section>
+<h2>いま公開しているもの</h2>
+<div class="cards">
+  <div class="card"><h3><a href="/methodology">方法論</a></h3><p>何をどう数えるか、何をしないか。観測を再開するときに守る規律。</p></div>
+  <div class="card"><h3><a href="/rights">権利台帳</a></h3><p>データ源ごとの許諾の状態と、どの公開面が止まっているか。機械可読の JSON も <a href="/api/compliance">/api/compliance</a> で読めます。</p></div>
+  <div class="card"><h3><a href="/legal/">規約・方針</a></h3><p>利用規約、プライバシー、個人データと自動生成文の扱い、訂正・削除の依頼先。</p></div>
+</div>
 
-  <!-- ============ 世界の情勢：トレンド熱量とは別尺度 ============ -->
-  <section class="panel" data-panel="world">
-    <p class="eyebrow">RADAR</p>
-    <h1 class="h1">重要情報レーダー</h1>
-    <p class="lede">まだ注目されていない、重大な変化を優先して並べます。</p>
-    <p class="world-intro">高影響・低注目の事象を優先し、研究・公的情報も直接観測します。注目度未計測は低注目とは区別します。重要度はルールベースの暫定推定で、<strong>複数媒体で言及されても事実確認済みとは限りません。</strong> 元の投稿・記事を必ず確認してください。</p>
-    <div class="world-controls">
-      <select id="world-cat" aria-label="情勢の分野">
-        <option value="">全分野</option>
-        <option value="security">サイバー・セキュリティ</option>
-        <option value="infrastructure">社会インフラ</option>
-        <option value="geopolitics">地政学・安全保障</option>
-        <option value="markets">経済・金融</option>
-        <option value="policy">政治・制度</option>
-        <option value="technology">科学・テクノロジー</option>
-      </select>
-      <span class="world-summary" id="world-summary">観測データを確認中…</span>
-    </div>
-    <div class="world-grid" id="world-events"></div>
-    <p class="world-empty" id="world-empty" hidden>現在の観測データに、重要度を推定できる見出しはありません。</p>
-  </section>
+<h2>停止しているもの</h2>
+<ul class="plain">
+  <li>潮流スナップショット・RSS・書き出し・観測履歴</li>
+  <li>ネットスラング大全 (語彙台帳) と語の詳細 (外部辞書の定義を含む)</li>
+  <li>AI Pulse、世界の出来事 (QAIZ が読む観測束)、統合観測、オールコピー</li>
+  <li>MCP (AI のコネクタ) で配っていた上の道具。現在 MCP で配っているのは権利台帳だけです</li>
+</ul>
 
-  <!-- ============ 潮流フィード ============ -->
-  <section class="panel" data-panel="feed" hidden>
-    <p class="eyebrow">FEED</p>
-    <h1 class="h1">潮流フィード</h1>
-    <p class="lede">同じデータを、タイムラインのように。</p>
-    <div class="filters">
-      <div class="chips" role="group" aria-label="状態で絞り込み" id="status-chips">
-        <button class="chip is-on" data-status="">すべて</button>
-        <button class="chip" data-status="new">🌱 誕生</button>
-        <button class="chip" data-status="surge">🔥 急騰</button>
-        <button class="chip" data-status="spread">🌊 拡散</button>
-        <button class="chip" data-status="revival">🧟 再燃</button>
-        <button class="chip" data-status="slang">🗯 スラング濃いめ</button>
-        <button class="chip" data-status="cool">🥀 失速</button>
-      </div>
-      <div class="filters__row">
-        <div class="seg" role="group" aria-label="言語圏" id="lang-seg">
-          <button class="is-on" data-lang="">全世界</button>
-          <button data-lang="ja">日本語圏</button>
-          <button data-lang="en">英語圏</button>
-        </div>
-        <label class="find">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 21l-4.3-4.3M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <input id="feed-q" type="search" placeholder="フィード内を検索" aria-label="フィード内を検索" spellcheck="false">
-        </label>
-        <label class="toggle"><input type="checkbox" id="hide-main" checked> 主流ネタを隠す</label>
-      </div>
-    </div>
-
-    <div class="layout">
-      <div>
-        <p class="feed-meta" id="feed-meta"></p>
-        <ol class="feed" id="feed" aria-live="polite"></ol>
-        <div class="empty" id="feed-empty" hidden>条件に合う語がありません。</div>
-      </div>
-      <aside class="side" aria-label="観測サマリ">
-        <section class="card-s">
-          <h2>今回の観測</h2>
-          <dl class="stats" id="stats"></dl>
-        </section>
-        <section class="card-s">
-          <h2>過去の潮流 <small>（観測ごとのトップ）</small></h2>
-          <ol class="history" id="history"></ol>
-        </section>
-        <section class="card-s">
-          <h2>購読</h2>
-          <p class="mute">RSS で更新を受け取れます。</p>
-          <div class="sub-links">
-            <a href="/api/rss" target="_blank" rel="noopener">全体</a>
-            <a href="/api/rss?lang=ja" target="_blank" rel="noopener">日本語圏</a>
-            <a href="/api/rss?lang=en" target="_blank" rel="noopener">英語圏</a>
-          </div>
-        </section>
-      </aside>
-    </div>
-  </section>
-
-  <!-- ============ スラング大全 ============ -->
-  <section class="panel" data-panel="lexicon" hidden>
-    <div class="lex-head">
-      <div>
-        <p class="eyebrow">LEXICON</p>
-        <h1 class="h1">ネットスラング大全</h1>
-        <p class="mute" id="lex-counts">観測した語は自動でここに蓄積されます。3 日観測されない語は「死語」に。</p>
-      </div>
-      <a class="btn" id="lex-csv" href="/api/lexicon?format=csv" download>CSV で書き出す</a>
-    </div>
-    <div class="filters">
-      <div class="filters__row">
-        <label class="find grow">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 21l-4.3-4.3M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-          <input id="lex-q" type="search" placeholder="語を検索（例：構文、maxxing）" aria-label="大全を検索" spellcheck="false">
-        </label>
-        <select id="lex-stage" aria-label="生死で絞り込み">
-          <option value="">すべての状態</option>
-          <option value="newborn">🌱 生まれたて</option>
-          <option value="alive">🔥 生存中</option>
-          <option value="fading">🌫 消えかけ</option>
-          <option value="dead">💀 死語</option>
-        </select>
-        <select id="lex-lang" aria-label="言語で絞り込み">
-          <option value="">全言語</option>
-          <option value="ja">日本語</option>
-          <option value="en">英語</option>
-        </select>
-        <select id="lex-sort" aria-label="並び順">
-          <option value="recent">最近見た順</option>
-          <option value="peak">最高スコア順</option>
-          <option value="first">新しく生まれた順</option>
-          <option value="slang">スラング度順</option>
-          <option value="runs">しぶとい順</option>
-          <option value="alpha">五十音・ABC 順</option>
-        </select>
-      </div>
-    </div>
-    <ul class="lex" id="lex"></ul>
-    <div class="pager" id="lex-pager"></div>
-  </section>
-
-  <!-- ============ 生データ ============ -->
-  <section class="panel" data-panel="raw" hidden>
-    <p class="eyebrow">RAW</p>
-    <h1 class="h1">生データ</h1>
-    <p class="lede">各媒体から拾った投稿・トピックの上位。</p>
-    <div class="raw" id="raw"></div>
-  </section>
-
-  <!-- ============ ネタ帳 ============ -->
-  <section class="panel" data-panel="notes" hidden>
-    <div class="lex-head">
-      <div>
-        <p class="eyebrow">NOTES</p>
-        <h1 class="h1">ネタ帳</h1>
-        <p class="mute">☆ を付けた語。このブラウザにだけ保存されます。</p>
-      </div>
-      <div class="btns">
-        <button class="btn" id="notes-md" type="button">Markdown でコピー</button>
-        <button class="btn btn--ghost" id="notes-clear" type="button">全部消す</button>
-      </div>
-    </div>
-    <ul class="notes" id="notes"></ul>
-    <div class="empty" id="notes-empty">まだ何もありません。フィードのカードの ☆ で追加できます。</div>
-  </section>
-
-  <!-- ============ 観測網 ============ -->
-  <section class="panel" data-panel="sources" hidden>
-    <p class="eyebrow">NETWORK</p>
-    <h1 class="h1">観測網</h1>
-    <p class="lede">すべて無料・API キー不要の 14 媒体。</p>
-    <div class="srcgrid" id="srcgrid"></div>
-    <section class="explain">
-      <h2>スコアの読み方</h2>
-      <ul>
-        <li><b>熱量</b> … 媒体の重み × 媒体内での反応の順位 × 新しさ × 媒体側の勢い。1 つの媒体で何度出ても頭打ちになります。</li>
-        <li><b>拡散</b> … いくつの媒体にまたがっているか。3 媒体以上で 🌊。</li>
-        <li><b>伸び率</b> … その語の過去の平均（指数移動平均）に対して今回どれだけ伸びたか。0.8 以上で 🔥。</li>
-        <li><b>新しさ</b> … 初めて観測してからの経過時間で減ります。12 時間以内は 🌱。</li>
-        <li><b>スラング度</b> … 造語っぽい形（〜構文 / 〜界隈 / -maxxing / -core など）とスラング系媒体での出現から推定。</li>
-        <li><b>主流ネタ</b> … Google トレンドや Wikipedia の上位にしか出ていない語は減点。ニッチ優先です。</li>
-        <li><b>半減期</b> … 直近 2 回の観測から熱量が半分になるまでの時間を推定。伸びている間は「上昇中」と表示します。</li>
-      </ul>
-    </section>
-  </section>
+<h2>このサイトがしないこと</h2>
+<ul class="plain">
+  <li>許諾を確認していない第三者のデータを取得・保存・再配布しません。</li>
+  <li>SNS の投稿者名や投稿の抜粋など、第三者の個人データを確認なしに公開しません。</li>
+  <li>広告・アクセス解析・トラッキング用の Cookie を使いません。</li>
+</ul>
+<p class="muted small">最終更新: 2026-12-03</p>
 </main>
-
-<dialog class="drawer" id="drawer" aria-labelledby="dr-title">
-  <div class="drawer__in">
-    <header class="drawer__head">
-      <div>
-        <p class="drawer__kicker" id="dr-kicker"></p>
-        <h2 class="drawer__title" id="dr-title"></h2>
-      </div>
-      <button class="iconbtn" id="dr-close" type="button" aria-label="閉じる">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
-      </button>
-    </header>
-    <div class="drawer__body" id="dr-body"></div>
-  </div>
-</dialog>
-
-
-<!-- ============ モバイル：下部タブバー ============ -->
-<nav class="mbar" aria-label="モバイルのメニュー">
-  <button class="tab mbar__i" data-tab="world" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 12l5.5-5.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>レーダー</span></button>
-  <button class="tab mbar__i" data-tab="board" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17l5-5 4 3 7-8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 7h5v5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg><span>トレンド</span></button>
-  <button class="tab mbar__i" data-tab="feed" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13" width="16" height="7" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg><span>フィード</span></button>
-  <a class="mbar__i mbar__ai" href="/ai/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 6.3L20.5 12l-6.3 2.2L12 20.5l-2.2-6.3L3.5 12l6.3-2.7z" fill="currentColor"/></svg><span>AI Pulse</span></a>
-  <button class="mbar__i" id="m-more" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="18.5" cy="12" r="1.8" fill="currentColor"/></svg><span>その他</span></button>
-</nav>
-
-<dialog class="msheet" id="more-sheet" aria-label="その他のメニュー">
-  <div class="msheet__panel">
-    <div class="msheet__grab" aria-hidden="true"></div>
-    <div class="msheet__group">
-      <a class="msheet__row msheet__row--hero" href="/all/"><span class="msheet__ic" style="--c:#0a84ff">⧉</span><span>オールコピー<small>取ってきた情報を詳細まで全部コピー</small></span><i aria-hidden="true">›</i></a>
-    </div>
-    <div class="msheet__group">
-      <button class="tab msheet__row" data-tab="lexicon" aria-selected="false"><span class="msheet__ic" style="--c:#ff9500">辞</span>スラング大全<i aria-hidden="true">›</i></button>
-      <button class="tab msheet__row" data-tab="notes" aria-selected="false"><span class="msheet__ic" style="--c:#ffb800">★</span>ネタ帳<i aria-hidden="true">›</i></button>
-      <button class="tab msheet__row" data-tab="raw" aria-selected="false"><span class="msheet__ic" style="--c:#8e8e93">≡</span>生データ<i aria-hidden="true">›</i></button>
-      <button class="tab msheet__row" data-tab="sources" aria-selected="false"><span class="msheet__ic" style="--c:#34c759">◎</span>観測網<i aria-hidden="true">›</i></button>
-    </div>
-    <div class="msheet__group">
-      <a class="msheet__row" href="/ai/"><span class="msheet__ic" style="--c:#ff2d55">✦</span>AI Pulse<i aria-hidden="true">›</i></a>
-      <a class="msheet__row" href="https://qaiz.gen5wx.workers.dev/?tab=unified" target="_blank" rel="noopener noreferrer"><span class="msheet__ic" style="--c:#5e5ce6">↗</span>世界 × 市場の統合観測<i aria-hidden="true">›</i></a>
-    </div>
-    <button class="msheet__cancel" id="more-close" type="button">閉じる</button>
-  </div>
-</dialog>
-
-<div class="toast" id="toast" role="status" hidden></div>
-
 <footer class="foot">
-  <p>Undercurrent — 3 時間ごとに観測（Netlify Scheduled Functions）。データは各媒体の公開情報に基づく推定です。</p>
-  <p class="mute" id="build"></p>
+  <div class="foot-inner">
+    <span>Undercurrent — Genesis Vault の観測ノート</span>
+    <a href="/legal/terms">利用規約</a>
+    <a href="/legal/privacy">プライバシー</a>
+    <a href="/legal/disclaimer">免責・AI・個人データ</a>
+    <a href="/legal/contact">訂正・削除の依頼</a>
+    <a href="/rights">権利台帳</a>
+  </div>
 </footer>
-
-<script type="module" src="/assets/app.js"></script>
 </body>
 </html>

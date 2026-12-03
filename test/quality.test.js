@@ -6,6 +6,7 @@
  *   D. Reddit の連結 URL が 1 サブレの消滅で全滅する／ニコニコの RSS が空
  *   F. 同じ記事の共有（日経 → はてブ・Mastodon）が独立した 3 件・2 層として数えられる
  */
+import './_cleared.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { analyzeAi, entityThemes } from '../netlify/lib/ai/engine.js';

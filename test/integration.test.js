@@ -1,3 +1,4 @@
+import './_cleared.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { memoryStore } from '../netlify/lib/store.js';

@@ -12,10 +12,11 @@ import { lifeStage } from '../lib/score.js';
 import { termKey } from '../lib/text.js';
 import { TTLCache, json, error, preflight } from '../lib/http.js';
 import { defsFor } from '../lib/defs.js';
+import { withCompliance } from '../lib/rights.js';
 
 const cache = new TTLCache(400, 6 * 60 * 60 * 1000);
 
-export default async function handler(request) {
+async function handler(request) {
   if (request.method === 'OPTIONS') return preflight();
   const url = new URL(request.url);
   const key = termKey(url.searchParams.get('k') || '');
@@ -37,3 +38,6 @@ export default async function handler(request) {
     { cache: 'public, max-age=300, s-maxage=900' },
   );
 }
+
+/* 権利台帳の関門 (netlify/lib/rights.js)。許諾が揃うまで 451 を返し、保存領域にも触れない */
+export default withCompliance('/api/term', handler);

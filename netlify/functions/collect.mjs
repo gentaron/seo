@@ -8,11 +8,17 @@
  */
 
 import { openStore } from '../lib/store.js';
+import { installEgressGuard } from '../lib/rights.js';
 import { runPipeline } from '../lib/pipeline.js';
 
 export default async function handler() {
+  installEgressGuard();
   const store = await openStore();
   const snap = await runPipeline({ store, budgetMs: 24_000, trigger: 'schedule' });
+  if (snap?.skipped) {
+    console.log(`[collect] skipped: ${snap.reason}`);
+    return new Response('skipped');
+  }
   console.log(
     `[collect] terms=${snap.terms?.length ?? 0} signals=${snap.stats?.signals ?? 0} ` +
       `sources=${snap.stats?.sourcesUp ?? 0}/${snap.stats?.sourcesTotal ?? 0} took=${snap.tookMs ?? 0}ms`,

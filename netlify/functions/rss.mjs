@@ -5,11 +5,12 @@
 
 import { openStore } from '../lib/store.js';
 import { KEYS } from '../lib/pipeline.js';
+import { withCompliance } from '../lib/rights.js';
 
 const LABEL = { new: '🌱誕生', surge: '🔥急騰', spread: '🌊拡散', cool: '🥀失速', revival: '🧟再燃', steady: '・定着' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-export default async function handler(request) {
+async function handler(request) {
   const url = new URL(request.url);
   const site = process.env.URL || `${url.protocol}//${url.host}`;
   const store = await openStore();
@@ -45,3 +46,6 @@ ${items}
     headers: { 'Content-Type': 'application/rss+xml; charset=utf-8', 'Cache-Control': 'public, max-age=600, s-maxage=1800' },
   });
 }
+
+/* 権利台帳の関門 (netlify/lib/rights.js)。許諾が揃うまで 451 を返し、保存領域にも触れない */
+export default withCompliance('/api/rss', handler);

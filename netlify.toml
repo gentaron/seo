@@ -1,7 +1,7 @@
 # ---------------------------------------------------------------
 # Undercurrent — Netlify 設定（無料プランの範囲で完結）
-#   publish   : 静的フロント（public/）
-#   functions : API + 3 時間ごとの定期観測（collect.mjs の config.schedule）
+#   publish   : 静的フロント（public/。自前の内容だけ。旧画面は legacy/public/ に退避）
+#   functions : API + 定期観測。どちらも権利台帳 (netlify/lib/data_rights.json) の関門を通る
 #   保存先     : Netlify Blobs（設定不要・無料）
 # ---------------------------------------------------------------
 [build]
@@ -15,11 +15,22 @@
 [functions]
   node_bundler = "esbuild"
 
-# 旧名 /export/ → オールコピー
+# 旧画面 (/ai/・/all/・/export/) は legacy/public/ に退避して配信しない。権利台帳の説明があるトップへ
+# 302 にしておく (許諾が揃って再開したら戻せるように、恒久的な移転にはしない)
 [[redirects]]
   from   = "/export/*"
-  to     = "/all/"
-  status = 301
+  to     = "/"
+  status = 302
+
+[[redirects]]
+  from   = "/ai/*"
+  to     = "/"
+  status = 302
+
+[[redirects]]
+  from   = "/all/*"
+  to     = "/"
+  status = 302
 
 # /api/* を Functions にマッピング
 [[redirects]]
@@ -32,15 +43,15 @@
   for = "/*"
   [headers.values]
     X-Content-Type-Options     = "nosniff"
-    X-Frame-Options            = "SAMEORIGIN"
+    X-Frame-Options            = "DENY"
     Referrer-Policy            = "strict-origin-when-cross-origin"
     Permissions-Policy         = "geolocation=(), microphone=(), camera=(), interest-cohort=()"
     Cross-Origin-Opener-Policy = "same-origin"
-    Content-Security-Policy    = "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; upgrade-insecure-requests"
+    Content-Security-Policy    = "default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
     Strict-Transport-Security  = "max-age=31536000"
 
 [[headers]]
-  for = "/assets/*"
+  for = "/site.*"
   [headers.values]
     Cache-Control = "public, max-age=3600, must-revalidate"
 

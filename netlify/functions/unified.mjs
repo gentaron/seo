@@ -6,6 +6,7 @@
 import { openStore } from '../lib/store.js';
 import { KEYS } from '../lib/pipeline.js';
 import { json, error, preflight } from '../lib/http.js';
+import { withCompliance } from '../lib/rights.js';
 
 export const UNIFIED_SCHEMA = 'gentaron.observation/1';
 
@@ -54,7 +55,7 @@ async function loadQaiz(url) {
   }
 }
 
-export default async function handler(request) {
+async function handler(request) {
   if (request.method === 'OPTIONS') return preflight();
   if (request.method !== 'GET') return error('GET only', 405);
   const store = await openStore();
@@ -81,3 +82,6 @@ export default async function handler(request) {
     inferenceStatus: 'not-evaluated',
   }, { cache: 'public, max-age=60, s-maxage=120' });
 }
+
+/* 権利台帳の関門 (netlify/lib/rights.js)。許諾が揃うまで 451 を返し、保存領域にも触れない */
+export default withCompliance('/api/unified', handler);

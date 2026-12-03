@@ -92,15 +92,17 @@ function reply(body, status = 200) {
 /**
  * @param {{ name:string, version:string, title?:string, instructions?:string, tools:Array<any> }} server
  */
-export function createMcpHandler(server, { limiter = new RateLimiter(RATE_CAPACITY, RATE_REFILL_PER_SEC) } = {}) {
+export function createMcpHandler(server, { limiter = new RateLimiter(RATE_CAPACITY, RATE_REFILL_PER_SEC), allow = () => true } = {}) {
+  // 道具の paths (依存する公開面) が全部 allow を通るときだけ見せる・呼ばせる。判定は毎回やり直す
+  const open = (t) => (t.paths ?? []).every((p) => allow(p));
   const byName = new Map(server.tools.map((t) => [t.name, t]));
-  const listed = server.tools.map(({ name, title, description, inputSchema }) => ({
+  const describe = ({ name, title, description, inputSchema }) => ({
     name,
     title,
     description,
     inputSchema: { ...inputSchema, properties: { ...(inputSchema.properties || {}), ...PAGING_PROPS } },
     annotations: { title, readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-  }));
+  });
 
   async function dispatch(msg) {
     if (!msg || typeof msg !== 'object' || msg.jsonrpc !== '2.0' || typeof msg.method !== 'string') {
@@ -124,14 +126,14 @@ export function createMcpHandler(server, { limiter = new RateLimiter(RATE_CAPACI
       case 'ping':
         return rpcResult(id, {});
       case 'tools/list':
-        return rpcResult(id, { tools: listed });
+        return rpcResult(id, { tools: server.tools.filter(open).map(describe) });
       case 'resources/list':
         return rpcResult(id, { resources: [] });
       case 'prompts/list':
         return rpcResult(id, { prompts: [] });
       case 'tools/call': {
         const tool = byName.get(params.name);
-        if (!tool) return rpcError(id, -32602, `Unknown tool: ${params.name}`);
+        if (!tool || !open(tool)) return rpcError(id, -32602, `Unknown tool: ${params.name}`);
         const args = params.arguments && typeof params.arguments === 'object' ? params.arguments : {};
         try {
           const out = await tool.run(args);

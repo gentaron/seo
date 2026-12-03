@@ -12,6 +12,7 @@ import { SOURCES, SOURCE_MAP, sourceMeta } from './sources.js';
 import { mineCandidates } from './mine.js';
 import { scoreRun, RUN_INTERVAL_H } from './score.js';
 import { prepareSignals, buildWorldBrief } from './intelligence.js';
+import { collectable } from './rights.js';
 
 export const KEYS = {
   latest: 'latest',
@@ -64,6 +65,10 @@ export async function runPipeline({ store, budgetMs = 22_000, trigger = 'schedul
   const started = Date.now();
   const deadline = started + budgetMs - 1500; // 保存のための余白を残す
 
+  // 権利台帳で取得が許諾された媒体だけを回す。1 つも無ければ、錠にも保存領域にも触れずに終わる
+  const only = collectable(SOURCES.map((s) => s.id));
+  if (!only.length) return { skipped: true, reason: 'rights', message: '取得が許諾された媒体が無い (netlify/lib/data_rights.json)' };
+
   // Scheduled / manual / bootstrap all share one lock. On Netlify Blobs it is
   // taken with a conditional write (ETag), so two concurrent requests cannot both
   // run. Preserve the acquisition token on release.
@@ -72,7 +77,7 @@ export async function runPipeline({ store, budgetMs = 22_000, trigger = 'schedul
 
   try {
     const [reports, lexicon, meta] = await Promise.all([
-      collectSignals({ deadline }),
+      collectSignals({ deadline, only }),
       store.get(KEYS.lexicon).then((v) => v || {}),
       store.get(KEYS.meta).then((v) => v || {}),
     ]);

@@ -15,6 +15,7 @@ import { collectSignals } from '../lib/pipeline.js';
 import { acquireLock, openStore } from '../lib/store.js';
 import { json, error, preflight } from '../lib/http.js';
 import { timingSafeEqual } from 'node:crypto';
+import { withCompliance } from '../lib/rights.js';
 
 export const HEALTH_TTL_MS = 10 * 60 * 1000;
 const CACHE_KEY = 'health-cache';
@@ -54,7 +55,7 @@ function respond(sources, { checkedAt, cached, only }) {
   );
 }
 
-export default async function handler(request) {
+async function handler(request) {
   if (request.method === 'OPTIONS') return preflight();
   if (request.method !== 'GET') return error('GET only', 405);
   const url = new URL(request.url);
@@ -81,3 +82,6 @@ export default async function handler(request) {
   if (cache) return respond(cache.sources, { checkedAt: cache.checkedAt, cached: true, only });
   return error('診断中です。少し待ってから再度お試しください。', 429, { retryAfter: 30 });
 }
+
+/* 権利台帳の関門 (netlify/lib/rights.js)。許諾が揃うまで 451 を返し、保存領域にも触れない */
+export default withCompliance('/api/health', handler);
