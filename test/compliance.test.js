@@ -42,7 +42,7 @@ test('出荷時の状態: cleared 0 件・個人データと自動生成文は�
 });
 
 test('偽の cleared: 確認者・確認日・証拠のどれかが欠ければ開かない', () => {
-  const full = { licenseStatus: 'cleared', reviewer: 'owner', reviewedAt: '2026-12-03', evidence: ['https://example.org/terms 2026-12-03'],
+  const full = { reviewChecks: {"necessity":"test-only evidence","licenseScope":"test-only evidence","storageAndDeletion":"test-only evidence","processingAndDerivatives":"test-only evidence","privacyAndAttribution":"test-only evidence","legalAndRights":"test-only evidence","provenanceAndAccuracy":"test-only evidence","misinterpretationPrevention":"test-only evidence","privacyAndTransparency":"test-only evidence","correctionAndWithdrawal":"test-only evidence","distributionAndCache":"test-only evidence"}, licenseStatus: 'cleared', reviewer: 'owner', reviewedAt: '2026-12-03', evidence: ['https://example.org/terms 2026-12-03'],
     automatedAccess: 'allowed', redistribution: 'allowed', commercialUse: 'allowed', mcpDistribution: 'allowed' };
   assert.equal(sourceAllows(full, 'mcp'), true); // 対照: 全部揃えば開く
   for (const broken of [
@@ -265,4 +265,19 @@ test("maintenance notice: visible reason, apology and local static mascot", () =
   const mascot = readFileSync(new URL("../public/eureka-maintenance.webp", import.meta.url));
   assert.equal(mascot.toString("ascii", 0, 4), "RIFF");
   assert.equal(mascot.toString("ascii", 8, 12), "WEBP");
+});
+
+
+test('evidence gates: missing source or release checks block use', () => {
+  for (const key of ["necessity","licenseScope","storageAndDeletion","processingAndDerivatives","privacyAndAttribution"]) {
+    const reg = clearedRegistry();
+    reg.sources[0].reviewChecks[key] = '';
+    assert.equal(sourceAllows(reg.sources[0], 'collect'), false, key);
+  }
+  for (const key of ["necessity","legalAndRights","provenanceAndAccuracy","misinterpretationPrevention","privacyAndTransparency","correctionAndWithdrawal","distributionAndCache"]) {
+    const reg = clearedRegistry();
+    reg.features['public-curation:/api/feed'].reviewChecks[key] = '';
+    assert.equal(decide('/api/feed', 'publish', reg).allowed, false, key);
+    assert.equal(decide('/api/feed', 'mcp', reg).allowed, false, key);
+  }
 });

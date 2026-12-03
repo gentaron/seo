@@ -34,8 +34,14 @@ function reviewed(x) {
   );
 }
 
+const SOURCE_CHECKS = ["necessity","licenseScope","storageAndDeletion","processingAndDerivatives","privacyAndAttribution"];
+const FEATURE_CHECKS = ["necessity","legalAndRights","provenanceAndAccuracy","misinterpretationPrevention","privacyAndTransparency","correctionAndWithdrawal","distributionAndCache"];
+function checksComplete(x, keys) {
+  return keys.every(key => typeof x?.reviewChecks?.[key] === 'string' && x.reviewChecks[key].trim().length > 0);
+}
+
 export function sourceCleared(s) {
-  return !!s && s.licenseStatus === 'cleared' && reviewed(s);
+  return !!s && s.licenseStatus === 'cleared' && reviewed(s) && checksComplete(s, SOURCE_CHECKS);
 }
 
 /** 用途ごとに要る許可が増える (collect ⊂ publish ⊂ mcp) */
@@ -49,7 +55,7 @@ export function sourceAllows(s, use = 'collect') {
 
 export function featureCleared(name, reg = active) {
   const f = reg.features?.[name];
-  return !!f && f.status === 'cleared' && reviewed(f);
+  return !!f && f.status === 'cleared' && reviewed(f) && checksComplete(f, FEATURE_CHECKS);
 }
 
 /* コード側の出所 ID (sources.js / ai/sources.js) → 台帳の ID */

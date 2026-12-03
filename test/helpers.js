@@ -5,7 +5,7 @@
  */
 import { REGISTRY } from '../netlify/lib/rights.js';
 
-const OK = { reviewer: 'test-fixture', reviewedAt: '2026-12-03', evidence: ['test fixture — not a real clearance'] };
+const OK = { reviewChecks: {"necessity":"test-only evidence","licenseScope":"test-only evidence","storageAndDeletion":"test-only evidence","processingAndDerivatives":"test-only evidence","privacyAndAttribution":"test-only evidence","legalAndRights":"test-only evidence","provenanceAndAccuracy":"test-only evidence","misinterpretationPrevention":"test-only evidence","privacyAndTransparency":"test-only evidence","correctionAndWithdrawal":"test-only evidence","distributionAndCache":"test-only evidence"}, reviewer: 'test-fixture', reviewedAt: '2026-12-03', evidence: ['test fixture — not a real clearance'] };
 
 export function clearedRegistry() {
   const reg = structuredClone(REGISTRY);
