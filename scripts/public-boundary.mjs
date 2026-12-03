@@ -14,6 +14,7 @@ const allowed = new Set([
   "icons/undercurrent/icon-192.png",
   "icons/undercurrent/icon-512.png",
   "index.html",
+  "eureka-maintenance.svg",
   "install-worker.js",
   "legal/contact.html",
   "legal/disclaimer.html",
