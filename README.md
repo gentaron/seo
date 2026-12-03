@@ -100,6 +100,7 @@ netlify deploy --build --prod
 | `GET /api/history` | 観測ごとの上位語の履歴 |
 | `POST /api/refresh` | 手動で観測（クールダウン 15 分・全ユーザー共通） |
 | `GET /api/health?src=reddit,misskey` | 各ソースへの接続確認（結果は保存しない） |
+| `POST /api/mcp` | MCP 窓口（Claude / ChatGPT のコネクタ用。→ 13 章） |
 
 ## 5. ローカル開発
 
@@ -221,6 +222,27 @@ MIT
 | `GET /api/export?format=md` | 従来の Markdown 1 本 |
 
 `node scripts/stress-allcopy.mjs` でデータ量、`npm run serve:mock -- --stress` で本番規模相当の画面を確認できます。
+
+## 13. MCP（Claude / ChatGPT から直接読む）
+
+オールコピーを貼り付ける代わりに、AI のチャットから観測データを直接取りに行けます。
+`POST /api/mcp` が MCP（Model Context Protocol、Streamable HTTP）の窓口です。依存パッケージなし・読み取り専用・キー不要（無料プランのまま）。
+
+| 接続先 | 手順 |
+| --- | --- |
+| Claude（claude.ai / デスクトップ） | 設定 → コネクタ → カスタムコネクタを追加 → URL に `https://seoaiweb.netlify.app/api/mcp` |
+| Claude Code | `claude mcp add --transport http undercurrent https://seoaiweb.netlify.app/api/mcp` |
+| ChatGPT | 設定 → コネクタ（開発者モード）→ 作成 → 同じ URL・認証なし |
+
+| ツール | 内容 |
+| --- | --- |
+| `undercurrent_allcopy` | オールコピーの全文 Markdown。`format=index` で目次、`group`・`q` で絞り込み |
+| `undercurrent_feed` / `undercurrent_ai_pulse` / `undercurrent_intelligence` | 潮流 / AI Pulse / 世界の出来事（未検証） |
+| `undercurrent_lexicon` / `undercurrent_term` / `undercurrent_history` | スラング台帳 / 語の詳細 / 過去の潮流 |
+| `undercurrent_unified` | QAIZ との統合観測（別々の箱のまま） |
+| `search` / `fetch` | ChatGPT のコネクタ・Deep Research 用（`term:<語>` / `group:<ID>`） |
+
+長い結果は黙って切らず、末尾に `char_offset` の続き位置を書きます。中身は既存の API ハンドラを内部で呼ぶだけなので、画面と同じデータ・同じ免責になります。
 
 <!-- ecosystem:begin (自動生成: gentaron/infocollect の ecosystem/registry.json から。手で直さない) -->
 
