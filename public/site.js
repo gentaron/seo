@@ -93,6 +93,23 @@
     } catch (e) { fail(box, e); }
   }
 
+  function prepareObservationFilter() {
+    const select = $("#observation-topic");
+    if (!select) return;
+    const cards = [...document.querySelectorAll(".evidence-cards article[data-topic]")];
+    const count = $("#observation-count");
+    const filter = () => {
+      for (const card of cards) {
+        card.hidden = select.value !== "all" && card.dataset.topic !== select.value;
+      }
+      count.textContent = `${cards.filter((card) => !card.hidden).length} 件`;
+    };
+    select.closest(".topic-filter").hidden = false;
+    select.addEventListener("change", filter);
+    filter();
+  }
+
+  prepareObservationFilter();
   renderStatus();
   renderRights();
 })();
