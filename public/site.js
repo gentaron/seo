@@ -98,7 +98,7 @@
     if (!select) return;
     const box = $("#observation-cards");
     const count = $("#observation-count");
-    const topics = { economy: "政策・経済", technology: "技術", science: "科学" };
+    const topics = { economy: "政策・経済", technology: "技術", science: "科学", trade: "貿易・物流", energy: "エネルギー・資源" };
     try {
       const feed = await getJson("/api/observations");
       if (feed.schema !== "research.observations/1" || !Array.isArray(feed.items)) throw new Error("invalid observation feed");

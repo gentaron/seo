@@ -278,7 +278,8 @@ test("manual observations API exposes only authored notes and provenance", async
   assert.equal(feed.federation, 'A');
   assert.equal(feed.producer, 'urn:gentaron:workload:a:seo');
   assert.equal(feed.kind, 'public-editorial');
-  assert.equal(feed.items.length, 4);
+  assert.ok(feed.items.length <= 12);
+  assert.equal(feed.items.length, feed.status === "stale" ? 0 : 12);
   for (const row of feed.items) {
     assert.equal(new URL(row.url).protocol, 'https:');
     assert.ok(row.nextCheck);

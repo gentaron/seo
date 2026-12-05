@@ -45,6 +45,94 @@
       "eventEndOn": null,
       "publisher": "NASA",
       "url": "https://science.nasa.gov/blogs/science-news/2026/12/"
+    },
+    {
+      "id": "japan-labour-oct-2026",
+      "category": "economy",
+      "state": "published",
+      "title": "日本の10月雇用統計",
+      "summary": "総務省統計局が12月1日に10月分の労働力調査を公表しました。",
+      "nextCheck": "就業者数と失業率を確認し、前月との比較では季節調整の有無を揃える。",
+      "eventEndOn": null,
+      "publisher": "総務省統計局",
+      "url": "https://www.stat.go.jp/data/roudou/sokuhou/tsuki/index.html"
+    },
+    {
+      "id": "malaysia-gdp-q3-2026",
+      "category": "economy",
+      "state": "published",
+      "title": "マレーシアの7–9月期GDP",
+      "summary": "マレーシア統計局が2026年7–9月期のGDPを公表しました。",
+      "nextCheck": "サービス業と製造業を分けて読み、前期比と前年同期比で結論が変わるか確かめる。",
+      "eventEndOn": null,
+      "publisher": "マレーシア統計局 DOSM",
+      "url": "https://www.dosm.gov.my/portal-main/release-content/gross-domestic-product-q32026"
+    },
+    {
+      "id": "oecd-december-outlook",
+      "category": "economy",
+      "state": "published",
+      "title": "OECDの12月経済見通し",
+      "summary": "OECDは12月版の経済見通しの公表イベントを案内しています。",
+      "nextCheck": "前回版からの見通しの変更が、前提の更新によるものか、実績の改訂によるものかを確認する。",
+      "eventEndOn": null,
+      "publisher": "OECD",
+      "url": "https://www.oecd.org/en/events/2026/12/launch-oecd-economic-outlook.html"
+    },
+    {
+      "id": "portwatch-trade-nowcast",
+      "category": "trade",
+      "state": "published",
+      "title": "海運から貿易を読むPortWatch",
+      "summary": "IMFはPortWatchで、海運データを使った貿易の推計を案内しています。",
+      "nextCheck": "推計対象の国と推計が外れる条件を確認し、後日出る通関統計と照合する。",
+      "eventEndOn": null,
+      "publisher": "IMF PortWatch",
+      "url": "https://portwatch.imf.org/"
+    },
+    {
+      "id": "eia-weekly-petroleum-dec-02",
+      "category": "energy",
+      "state": "published",
+      "title": "米国の石油需給の週間公表",
+      "summary": "EIAの週報には12月2日公表分が掲載されています。",
+      "nextCheck": "原油在庫の変化を単独で読まず、製油所の稼働や輸出入の動きと照らす。",
+      "eventEndOn": null,
+      "publisher": "米エネルギー情報局 EIA",
+      "url": "https://www.eia.gov/petroleum/supply/weekly/"
+    },
+    {
+      "id": "world-bank-pink-sheet-dec-2026",
+      "category": "energy",
+      "state": "published",
+      "title": "世界銀行の12月版商品価格資料",
+      "summary": "世界銀行の商品価格資料に12月版が追加されています。",
+      "nextCheck": "エネルギー、金属、農産品を分け、通貨や集計頻度が同じ系列で比較する。",
+      "eventEndOn": null,
+      "publisher": "世界銀行",
+      "url": "https://thedocs.worldbank.org/en/doc/74e8be41ceb20fa0da750cda2f6b9e4e-0050012026/world-bank-commodities-price-data-the-pink-sheet"
+    },
+    {
+      "id": "wmo-djf-2026-outlook",
+      "category": "science",
+      "state": "published",
+      "title": "WMOの冬季気候見通し",
+      "summary": "世界気象機関が12月から翌年2月までの季節見通しを公表しました。",
+      "nextCheck": "地域ごとの予測確率を確認し、期間終了後に実際の気温・降水量と比較する。",
+      "eventEndOn": null,
+      "publisher": "世界気象機関 WMO",
+      "url": "https://wmo.int/resources/publication-series/global-seasonal-climate-updates/gscu-d2026-jf2027"
+    },
+    {
+      "id": "nist-pqc-transition-8547",
+      "category": "technology",
+      "state": "published",
+      "title": "耐量子暗号への移行資料",
+      "summary": "NISTが耐量子暗号標準への移行を扱う報告書を案内しています。",
+      "nextCheck": "標準の公開時点と、既存のシステムで移行が必要になる時点を分けて確認する。",
+      "eventEndOn": null,
+      "publisher": "NIST CSRC",
+      "url": "https://csrc.nist.gov/News/2026/transition-to-pqc-standards-nist-ir-8547"
     }
   ]
 }
