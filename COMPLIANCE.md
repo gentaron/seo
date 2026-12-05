@@ -114,3 +114,7 @@ EU AI Act 第 50 条)。
 `GET /api/sources`、`undercurrent_sources`、`search` / `fetch` の `source:<id>` は、編集した資料案内を返す。既定6件、最大12件。原典の本文、要旨、画像、モデルの重み、利用者の投稿、非公開の観測記録は取り込まない。MCPで旧データを扱う場合は既存の用途別審査を別途通す。
 
 収集候補の審査は対象データ単位で行う。[OpenAlex](https://help.openalex.org/data/licenses/) は同サービス自体が提供するCC0データと関連論文の本文を区別する。[Crossref](https://www.crossref.org/documentation/retrieve-metadata/rest-api/rest-api-metadata-license-information/) は再利用できるDOI等の登録メタデータと、出版者等に権利が残る要旨を区別する。[Copernicus CDS](https://cds.climate.copernicus.eu/licences/terms-of-use-cds) は選ぶデータセットのライセンスも確認する。NASA等の公的機関でも第三者素材やロゴは別扱い。各項目の取得、保存、加工、帰属、訂正・削除、WebとMCPの配布条件について、台帳の所有者レビュー前に接続しない。
+
+### QAIZへの期間限定の観測供給
+
+`/api/observations` は手動で編集した公開観測ノートだけを配信する。公開画面も同じJSONを読む。Federation Aと `urn:gentaron:workload:a:seo` は来歴ラベル。承認の証明や認証トークンとして使わない。確認期限を過ぎた項目はQAIZで新着扱いしない。従来のAPI・MCPの停止条件と外部取得の権利審査は継続する。

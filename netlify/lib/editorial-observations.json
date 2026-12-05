@@ -1,0 +1,50 @@
+{
+  "reviewedOn": "2026-12-06",
+  "expiresOn": "2026-12-20",
+  "items": [
+    {
+      "id": "fomc-december-2026",
+      "category": "economy",
+      "state": "scheduled",
+      "title": "米金融政策の次の公表",
+      "summary": "FRBの公表予定では、12月8–9日にFOMCを開催します。",
+      "nextCheck": "声明文と会見を照合し、政策判断の説明が前回から変わった箇所を確認する。",
+      "eventEndOn": "2026-12-09",
+      "publisher": "FRB",
+      "url": "https://www.federalreserve.gov/newsevents/2026-december.htm"
+    },
+    {
+      "id": "nist-chip-measurement",
+      "category": "technology",
+      "state": "published",
+      "title": "先端半導体を支える計測",
+      "summary": "NISTが先端半導体の開発に関わる計測研究を紹介しました。",
+      "nextCheck": "研究室内で示された計測精度と、製造現場で再現できる条件を見分ける。",
+      "eventEndOn": null,
+      "publisher": "NIST",
+      "url": "https://www.nist.gov/blogs/taking-measure/nists-measurement-research-powering-advanced-computer-chips"
+    },
+    {
+      "id": "bepicolombo-separation",
+      "category": "science",
+      "state": "scheduled",
+      "title": "BepiColombo、探査機分離へ",
+      "summary": "ESAは水星探査のMPOと「みお」を12月9–10日に分離する計画を発表しました。",
+      "nextCheck": "分離予定と完了報告を照合し、各探査機の軌道と観測開始の発表を追う。",
+      "eventEndOn": "2026-12-10",
+      "publisher": "ESA",
+      "url": "https://www.esa.int/et/articles/about-us/directorates/science/bepicolombo/bepicolombo-orbiters-to-separate-on-9-10-december"
+    },
+    {
+      "id": "nasa-oxygen-history",
+      "category": "science",
+      "state": "published",
+      "title": "タンパク質から探る地球の酸素史",
+      "summary": "NASAは、地球の酸素環境の変化をタンパク質の痕跡から推定する研究を紹介しました。",
+      "nextCheck": "生物由来の推定と地質記録が同じ時期の変化を示すか、元論文で確認する。",
+      "eventEndOn": null,
+      "publisher": "NASA",
+      "url": "https://science.nasa.gov/blogs/science-news/2026/12/"
+    }
+  ]
+}

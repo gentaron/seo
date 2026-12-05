@@ -264,23 +264,26 @@ test("curation-only: source and legacy feature clearance alone cannot reopen pub
   for (const surface of OWN_SURFACES) assert.equal(decide(surface.path, "publish", reg).allowed, true);
 });
 
-test("manual observations expose provenance, checks and independent automation status", () => {
+test("manual observations API exposes only authored notes and provenance", async () => {
   const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
-  assert.equal([...html.matchAll(/<article class="card" data-topic=/g)].length, 4);
-  assert.equal([...html.matchAll(/<dt>次に確認すること<\/dt>/g)].length, 4);
+  assert.match(html, /QAIZに供給する/);
   assert.match(html, /自動取得と再配信は、利用条件の確認中/);
   assert.match(html, /投資助言ではありません/);
-  const urls = new Set([
-    "https://minaeureka.fyi/",
-    "https://www.federalreserve.gov/newsevents/2026-december.htm",
-    "https://www.nist.gov/blogs/taking-measure/nists-measurement-research-powering-advanced-computer-chips",
-    "https://www.esa.int/et/articles/about-us/directorates/science/bepicolombo/bepicolombo-orbiters-to-separate-on-9-10-december",
-    "https://science.nasa.gov/blogs/science-news/2026/12/",
-  ]);
-  const links = [...html.matchAll(/<a href="(https:\/\/[^"]+)" rel="noreferrer">/g)];
-  assert.deepEqual(new Set(links.map((link) => link[1])), urls);
-  const afterLinks = html.replace(/<a href="https:\/\/[^"]+" rel="noreferrer">/g, "");
-  assert.doesNotMatch(afterLinks, /https?:\/\//);
+  const { default: handler } = await import('../netlify/functions/observations.mjs');
+  outbound = [];
+  const res = await handler(req('/api/observations'));
+  assert.equal(res.status, 200);
+  const feed = await res.json();
+  assert.equal(feed.schema, 'research.observations/1');
+  assert.equal(feed.federation, 'A');
+  assert.equal(feed.producer, 'urn:gentaron:workload:a:seo');
+  assert.equal(feed.kind, 'public-editorial');
+  assert.equal(feed.items.length, 4);
+  for (const row of feed.items) {
+    assert.equal(new URL(row.url).protocol, 'https:');
+    assert.ok(row.nextCheck);
+  }
+  assert.deepEqual(outbound, []);
 });
 
 

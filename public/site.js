@@ -93,20 +93,40 @@
     } catch (e) { fail(box, e); }
   }
 
-  function prepareObservationFilter() {
+  async function prepareObservationFilter() {
     const select = $("#observation-topic");
     if (!select) return;
-    const cards = [...document.querySelectorAll(".evidence-cards article[data-topic]")];
+    const box = $("#observation-cards");
     const count = $("#observation-count");
-    const filter = () => {
-      for (const card of cards) {
-        card.hidden = select.value !== "all" && card.dataset.topic !== select.value;
+    const topics = { economy: "政策・経済", technology: "技術", science: "科学" };
+    try {
+      const feed = await getJson("/api/observations");
+      if (feed.schema !== "research.observations/1" || !Array.isArray(feed.items)) throw new Error("invalid observation feed");
+      const today = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
+      if (today > feed.expiresOn) {
+        count.textContent = `確認期限切れ · 最終確認 ${feed.reviewedOn}`;
+        return;
       }
-      count.textContent = `${cards.filter((card) => !card.hidden).length} 件`;
-    };
-    select.closest(".topic-filter").hidden = false;
-    select.addEventListener("change", filter);
-    filter();
+      const filter = () => {
+        const rows = feed.items.filter((row) => select.value === "all" || row.category === select.value);
+        count.textContent = `${rows.length}件 · 資料確認 ${feed.reviewedOn}`;
+        box.replaceChildren(...rows.map((row) => {
+          const url = new URL(row.url);
+          const link = url.protocol === "https:" && !url.username && !url.password
+            ? el("a", { href: url.href, rel: "noreferrer" }, row.publisher + "の原典") : null;
+          const state = row.state === "published" ? "公表済み" : row.eventEndOn < today ? "結果未確認" : "予定";
+          return el("article", { class: "card" },
+            el("p", { class: "small muted" }, `${topics[row.category]} · ${state}`),
+            el("h3", {}, row.title), el("p", {}, row.summary),
+            el("dl", {}, el("dt", {}, "次に確認すること"), el("dd", {}, row.nextCheck)), link);
+        }));
+      };
+      select.closest(".topic-filter").hidden = false;
+      select.addEventListener("change", filter);
+      filter();
+    } catch {
+      count.textContent = "公開観測を取得できません。時間をおいて再読み込みしてください。";
+    }
   }
 
   prepareObservationFilter();

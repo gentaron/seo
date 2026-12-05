@@ -91,6 +91,7 @@ export const groupIds = (group, reg = active) => reg.sources.filter((s) => s.use
 const T = 'trends';
 const A = 'ai';
 export const SURFACES = [
+  { path: '/api/observations', label: '手動編集の公開観測ノート', groups: [], sources: [] },
   { path: '/api/sources', label: '手動編集の一次資料リンク', groups: [], sources: [] },
   { path: '/api/compliance', label: '権利台帳と停止状況', groups: [], sources: [] },
   { path: '/api/mcp', label: 'MCP (道具ごとに判定)', groups: [], sources: [] },
