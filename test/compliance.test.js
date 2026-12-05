@@ -189,11 +189,20 @@ test('MCP: 止まっている道具は一覧に出さず、呼ばせもしない
   const { default: mcp } = await import('../netlify/functions/mcp.mjs');
   const rpc = (body) => mcp(new Request('https://x.test/api/mcp', { method: 'POST', body: JSON.stringify(body), headers: { 'content-type': 'application/json' } }));
   const list = await (await rpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' })).json();
-  assert.deepEqual(list.result.tools.map((t) => t.name), ['undercurrent_rights']);
-  for (const name of ['undercurrent_feed', 'undercurrent_allcopy', 'search', 'fetch']) {
+  assert.deepEqual(list.result.tools.map((t) => t.name), ['undercurrent_sources', 'undercurrent_rights', 'search', 'fetch']);
+  for (const name of ['undercurrent_feed', 'undercurrent_allcopy']) {
     const r = await (await rpc({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name, arguments: { query: 'x', id: 'term:x' } } })).json();
     assert.equal(r.error?.code, -32602, name);
   }
+  const doCall = async (name, args) => (await rpc({ jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name, arguments: args } })).json();
+  const legacy = await doCall('fetch', { id: 'term:example' });
+  assert.equal(legacy.result.isError, true);
+  const found = await doCall('search', { query: 'ＮＡＳＡ' });
+  assert.match(found.result.content[0].text, /source:nasa/);
+  const detail = await doCall('fetch', { id: 'source:jaxa' });
+  assert.match(detail.result.content[0].text, /www.jaxa.jp/);
+  const sources = await doCall('undercurrent_sources', { category: 'robotics', limit: 1 });
+  assert.match(sources.result.content[0].text, /open-robotics/);
   const ok = await (await rpc({ jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'undercurrent_rights', arguments: {} } })).json();
   assert.ok(!ok.result.isError);
   assert.match(ok.result.content[0].text, /undercurrent\.compliance\/1/);
@@ -287,4 +296,23 @@ test('evidence gates: missing source or release checks block use', () => {
     assert.equal(decide('/api/feed', 'publish', reg).allowed, false, key);
     assert.equal(decide('/api/feed', 'mcp', reg).allowed, false, key);
   }
+});
+
+
+test('public sources HTTP is bounded and does not fetch the linked websites', async () => {
+  const { default: sources } = await import('../netlify/functions/sources.mjs');
+  outbound = [];
+  const first = await sources(req('/api/sources'));
+  assert.equal(first.status, 200);
+  const data = await first.json();
+  assert.equal(data.mode, 'primary-links');
+  assert.equal(data.total, 40);
+  assert.equal(data.items.length, 6);
+  assert.equal(data.nextOffset, 6);
+  for (const query of ['?limit=13', '?offset=-1', '?category=not-a-topic']) {
+    assert.equal((await sources(req('/api/sources' + query))).status, 400);
+  }
+  const result = await (await sources(req('/api/sources?category=earth&q=EONET'))).json();
+  assert.deepEqual(result.items.map(({ id }) => id), ['nasa-eonet']);
+  assert.deepEqual(outbound, []);
 });

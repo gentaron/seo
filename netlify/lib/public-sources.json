@@ -1,0 +1,339 @@
+{
+  "reviewedOn": "2026-12-06",
+  "categories": {
+    "ai": "AI・モデル",
+    "robotics": "ロボティクス",
+    "chips": "半導体",
+    "infra": "計算基盤・標準",
+    "quantum": "量子・耐量子暗号",
+    "security": "防御・注意喚起",
+    "physics": "物理・基礎研究",
+    "space": "宇宙",
+    "earth": "気候・地球観測",
+    "health": "公衆衛生・神経科学",
+    "research": "論文・研究情報",
+    "policy": "制度・知財"
+  },
+  "sources": [
+    {
+      "category": "ai",
+      "id": "nist-ai",
+      "publisher": "NIST 人工知能",
+      "region": "米国",
+      "coverage": "AI評価・リスク管理・計測の公的研究。",
+      "url": "https://www.nist.gov/artificial-intelligence"
+    },
+    {
+      "category": "ai",
+      "id": "hugging-face",
+      "publisher": "Hugging Face Models",
+      "region": "世界",
+      "coverage": "モデルの公開元と個別ライセンスを照合する。",
+      "url": "https://huggingface.co/models"
+    },
+    {
+      "category": "ai",
+      "id": "openml",
+      "publisher": "OpenML",
+      "region": "世界",
+      "coverage": "データセットと評価タスクの来歴を確認する。",
+      "url": "https://openml.org/"
+    },
+    {
+      "category": "ai",
+      "id": "arxiv-ai",
+      "publisher": "arXiv AI",
+      "region": "世界",
+      "coverage": "AIプレプリントの発表元・改訂履歴。査読状況は個別に確認。",
+      "url": "https://arxiv.org/"
+    },
+    {
+      "category": "ai",
+      "id": "ai-singapore",
+      "publisher": "AI Singapore",
+      "region": "シンガポール",
+      "coverage": "研究・実装プログラムから東南アジアのAI動向を追う。",
+      "url": "https://aisingapore.org/"
+    },
+    {
+      "category": "robotics",
+      "id": "open-robotics",
+      "publisher": "Open Robotics",
+      "region": "世界",
+      "coverage": "ROS、Gazebo、ロボット相互運用のプロジェクト。",
+      "url": "https://www.openrobotics.org/"
+    },
+    {
+      "category": "robotics",
+      "id": "ifr",
+      "publisher": "国際ロボット連盟 IFR",
+      "region": "世界",
+      "coverage": "産業ロボットの導入統計に関する発表。",
+      "url": "https://ifr.org/ifr-press-releases/news/five-million-robots-now-operate-in-factories-globally"
+    },
+    {
+      "category": "chips",
+      "id": "nist-chips",
+      "publisher": "NIST CHIPS for America",
+      "region": "米国",
+      "coverage": "半導体の計測・製造・研究投資を追う。",
+      "url": "https://www.nist.gov/chips"
+    },
+    {
+      "category": "chips",
+      "id": "tsmc-ir",
+      "publisher": "TSMC 投資家向け情報",
+      "region": "台湾",
+      "coverage": "半導体受託製造の会社公表値を追う。",
+      "url": "https://investor.tsmc.com/english/monthly-revenue/2026"
+    },
+    {
+      "category": "chips",
+      "id": "mimos",
+      "publisher": "MIMOS",
+      "region": "マレーシア",
+      "coverage": "マレーシアの半導体・デジタル技術の研究発表を追う。",
+      "url": "https://www.mimos.my/"
+    },
+    {
+      "category": "infra",
+      "id": "cncf",
+      "publisher": "CNCF",
+      "region": "世界",
+      "coverage": "クラウド基盤のプロジェクトと成熟度の公表情報。",
+      "url": "https://www.cncf.io/projects/"
+    },
+    {
+      "category": "infra",
+      "id": "ietf",
+      "publisher": "IETF Datatracker",
+      "region": "世界",
+      "coverage": "インターネットの標準化ドラフトと正式仕様を区別する。",
+      "url": "https://datatracker.ietf.org/"
+    },
+    {
+      "category": "infra",
+      "id": "w3c",
+      "publisher": "W3C",
+      "region": "世界",
+      "coverage": "ウェブ標準の勧告と策定中の草案。",
+      "url": "https://www.w3.org/TR/"
+    },
+    {
+      "category": "quantum",
+      "id": "nqi",
+      "publisher": "National Quantum Initiative",
+      "region": "米国",
+      "coverage": "量子情報科学の公的研究プログラム。",
+      "url": "https://www.quantum.gov/"
+    },
+    {
+      "category": "quantum",
+      "id": "nist-pqc",
+      "publisher": "NIST 耐量子暗号",
+      "region": "米国",
+      "coverage": "標準化・移行資料・公表済み仕様。",
+      "url": "https://csrc.nist.gov/projects/post-quantum-cryptography"
+    },
+    {
+      "category": "security",
+      "id": "jpcert",
+      "publisher": "JPCERT/CC",
+      "region": "日本",
+      "coverage": "注意喚起と事業者向けの防御情報。",
+      "url": "https://www.jpcert.or.jp/"
+    },
+    {
+      "category": "physics",
+      "id": "cern",
+      "publisher": "CERN",
+      "region": "欧州",
+      "coverage": "素粒子物理、加速器、実験の公表資料。",
+      "url": "https://home.cern/science"
+    },
+    {
+      "category": "physics",
+      "id": "aps",
+      "publisher": "American Physical Society",
+      "region": "世界",
+      "coverage": "物理学論文の掲載元と正式版を確認。",
+      "url": "https://journals.aps.org/"
+    },
+    {
+      "category": "physics",
+      "id": "iter",
+      "publisher": "ITER",
+      "region": "国際共同",
+      "coverage": "核融合実験施設の進捗・公開された研究成果を追う。",
+      "url": "https://www.iter.org/"
+    },
+    {
+      "category": "space",
+      "id": "nasa",
+      "publisher": "NASA Science",
+      "region": "米国",
+      "coverage": "宇宙ミッション・天文観測の発表。",
+      "url": "https://science.nasa.gov/"
+    },
+    {
+      "category": "space",
+      "id": "esa",
+      "publisher": "欧州宇宙機関 ESA",
+      "region": "欧州",
+      "coverage": "欧州の宇宙ミッションと公式の進捗。",
+      "url": "https://www.esa.int/news-media/news"
+    },
+    {
+      "category": "space",
+      "id": "jaxa",
+      "publisher": "宇宙航空研究開発機構 JAXA",
+      "region": "日本",
+      "coverage": "日本の打上げ・探査・衛星運用の公表情報。",
+      "url": "https://www.jaxa.jp/"
+    },
+    {
+      "category": "space",
+      "id": "isro",
+      "publisher": "インド宇宙研究機関 ISRO",
+      "region": "インド",
+      "coverage": "インドの打上げ・地球観測・探査ミッションの公開資料。",
+      "url": "https://www.isro.gov.in/"
+    },
+    {
+      "category": "space",
+      "id": "exoplanet-archive",
+      "publisher": "NASA Exoplanet Archive",
+      "region": "世界",
+      "coverage": "系外惑星の観測、確定情報、原論文を辿る。",
+      "url": "https://exoplanetarchive.ipac.caltech.edu/"
+    },
+    {
+      "category": "earth",
+      "id": "copernicus",
+      "publisher": "Copernicus Climate Service",
+      "region": "欧州",
+      "coverage": "気候監視・再解析。観測とモデル推定を区別する。",
+      "url": "https://climate.copernicus.eu/"
+    },
+    {
+      "category": "earth",
+      "id": "noaa",
+      "publisher": "NOAA NCEI",
+      "region": "米国",
+      "coverage": "海洋・気候などの観測データの提供元。",
+      "url": "https://www.ncei.noaa.gov/"
+    },
+    {
+      "category": "earth",
+      "id": "jma",
+      "publisher": "気象庁",
+      "region": "日本",
+      "coverage": "気象・地震・火山の公的観測を参照。",
+      "url": "https://www.jma.go.jp/jma/index.html"
+    },
+    {
+      "category": "earth",
+      "id": "space-weather",
+      "publisher": "NOAA 宇宙天気",
+      "region": "米国",
+      "coverage": "太陽活動と地磁気の観測・警報の一次資料。",
+      "url": "https://www.spaceweather.gov/"
+    },
+    {
+      "category": "earth",
+      "id": "nasa-eonet",
+      "publisher": "NASA EONET",
+      "region": "世界",
+      "coverage": "自然現象の観測記録から、イベントの一次資料を辿る。",
+      "url": "https://eonet.gsfc.nasa.gov/"
+    },
+    {
+      "category": "earth",
+      "id": "wmo",
+      "publisher": "世界気象機関 WMO",
+      "region": "世界",
+      "coverage": "気象・水・気候の国際機関による公表資料。",
+      "url": "https://wmo.int/"
+    },
+    {
+      "category": "health",
+      "id": "who",
+      "publisher": "WHO Data",
+      "region": "世界",
+      "coverage": "公衆衛生指標の定義と地域別データを確認。",
+      "url": "https://data.who.int/"
+    },
+    {
+      "category": "health",
+      "id": "nih-brain",
+      "publisher": "NIH BRAIN Initiative",
+      "region": "米国",
+      "coverage": "神経科学の研究計画と公式成果を追う。",
+      "url": "https://www.nih.gov/brain"
+    },
+    {
+      "category": "health",
+      "id": "pubmed",
+      "publisher": "PubMed",
+      "region": "世界",
+      "coverage": "生命科学・医学文献の出典と掲載誌を辿る。",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/"
+    },
+    {
+      "category": "research",
+      "id": "openalex",
+      "publisher": "OpenAlex",
+      "region": "世界",
+      "coverage": "研究メタデータで論文・機関・引用関係を探す。",
+      "url": "https://openalex.org/"
+    },
+    {
+      "category": "research",
+      "id": "crossref",
+      "publisher": "Crossref",
+      "region": "世界",
+      "coverage": "DOI・掲載誌・公表日の登録記録を確認。",
+      "url": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/"
+    },
+    {
+      "category": "research",
+      "id": "j-stage",
+      "publisher": "J-STAGE",
+      "region": "日本",
+      "coverage": "日本の学協会誌と研究論文を探す。",
+      "url": "https://www.jstage.jst.go.jp/static/pages/ToolsOfSearchArticlesPage/-char/en"
+    },
+    {
+      "category": "policy",
+      "id": "eu-ai-act",
+      "publisher": "欧州委員会 AI Act",
+      "region": "欧州",
+      "coverage": "AI法の条文、制度説明、適用時期の資料。",
+      "url": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai"
+    },
+    {
+      "category": "policy",
+      "id": "meti-ai",
+      "publisher": "経済産業省 AI事業者ガイドライン",
+      "region": "日本",
+      "coverage": "日本の事業者向け指針と改版を確認。",
+      "url": "https://www.meti.go.jp/shingikai/mono_info_service/ai_shakai_jisso/20260331_report.html"
+    },
+    {
+      "category": "policy",
+      "id": "e-gov",
+      "publisher": "e-Gov 法令検索",
+      "region": "日本",
+      "coverage": "日本の法令本文と施行日・改正履歴。",
+      "url": "https://laws.e-gov.go.jp/"
+    },
+    {
+      "category": "policy",
+      "id": "wipo",
+      "publisher": "WIPO PATENTSCOPE",
+      "region": "世界",
+      "coverage": "特許の公開公報・出願者・公開番号を確認。",
+      "url": "https://www.wipo.int/en/web/patentscope/"
+    }
+  ]
+}
