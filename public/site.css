@@ -137,3 +137,13 @@ main { padding: 40px 20px 64px; }
 /* Locally hosted transparent character artwork; keep the original aspect ratio. */
 .maintenance img { object-fit:contain; max-width:200px; height:auto; }
 @media(max-width:600px) { .maintenance img { max-width:150px; } }
+
+/* Editorial notes */
+.topic-filter { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem .8rem; margin:1rem 0; }
+.topic-filter select { color:inherit; background:var(--panel); border:1px solid var(--line); border-radius:.3rem; padding:.38rem .6rem; font:inherit; }
+.topic-filter[hidden], .evidence-cards [hidden] { display:none; }
+.evidence-cards { grid-template-columns:repeat(auto-fit,minmax(min(100%, 16rem),1fr)); }
+.evidence-cards .card { margin:0; }
+.evidence-cards dl { margin:.7rem 0; }
+.evidence-cards dt { font-weight:700; margin-bottom:.2rem; }
+.evidence-cards dd { margin:0; }

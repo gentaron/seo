@@ -255,16 +255,23 @@ test("curation-only: source and legacy feature clearance alone cannot reopen pub
   for (const surface of OWN_SURFACES) assert.equal(decide(surface.path, "publish", reg).allowed, true);
 });
 
-test("maintenance notice: visible reason, apology and local static mascot", () => {
+test("manual observations expose provenance, checks and independent automation status", () => {
   const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
-  assert.ok(html.includes("一時メンテナンス中"));
-  assert.ok(html.includes("ごめんなさい"));
-  assert.ok(html.includes("再開日は未定"));
-  assert.ok(html.includes("投資助言ではありません"));
-  assert.ok(html.includes('src="/eureka-maintenance.webp"'));
-  const mascot = readFileSync(new URL("../public/eureka-maintenance.webp", import.meta.url));
-  assert.equal(mascot.toString("ascii", 0, 4), "RIFF");
-  assert.equal(mascot.toString("ascii", 8, 12), "WEBP");
+  assert.equal([...html.matchAll(/<article class="card" data-topic=/g)].length, 4);
+  assert.equal([...html.matchAll(/<dt>次に確認すること<\/dt>/g)].length, 4);
+  assert.match(html, /自動取得と再配信は、利用条件の確認中/);
+  assert.match(html, /投資助言ではありません/);
+  const urls = new Set([
+    "https://minaeureka.fyi/",
+    "https://www.federalreserve.gov/newsevents/2026-december.htm",
+    "https://www.nist.gov/blogs/taking-measure/nists-measurement-research-powering-advanced-computer-chips",
+    "https://www.esa.int/et/articles/about-us/directorates/science/bepicolombo/bepicolombo-orbiters-to-separate-on-9-10-december",
+    "https://science.nasa.gov/blogs/science-news/2026/12/",
+  ]);
+  const links = [...html.matchAll(/<a href="(https:\/\/[^"]+)" rel="noreferrer">/g)];
+  assert.deepEqual(new Set(links.map((link) => link[1])), urls);
+  const afterLinks = html.replace(/<a href="https:\/\/[^"]+" rel="noreferrer">/g, "");
+  assert.doesNotMatch(afterLinks, /https?:\/\//);
 });
 
 
