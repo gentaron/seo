@@ -108,3 +108,19 @@ EU AI Act 第 50 条)。
 ### 手動の一次資料観測ノート
 
 トップに公的機関等の原典リンクと独自の短い説明・次の確認事項を手動で追加できる。公表済みの事実と予定を区別し、確認日を付け、予定の結果は公式発表に照らして更新する。外部の本文、写真、SNS投稿、株価等のデータをコピーしたり埋め込んだりしない。カードの分類はブラウザ内で行う。自動取得、保存、加工、再配布、MCPの許諾をこの運用から推定しない。
+
+### 公開ディレクトリとMCP
+
+`GET /api/sources`、`undercurrent_sources`、`search` / `fetch` の `source:<id>` は、編集した資料案内を返す。既定6件、最大12件。原典の本文、要旨、画像、モデルの重み、利用者の投稿、非公開の観測記録は取り込まない。MCPで旧データを扱う場合は既存の用途別審査を別途通す。
+
+収集候補の審査は対象データ単位で行う。[OpenAlex](https://help.openalex.org/data/licenses/) は同サービス自体が提供するCC0データと関連論文の本文を区別する。[Crossref](https://www.crossref.org/documentation/retrieve-metadata/rest-api/rest-api-metadata-license-information/) は再利用できるDOI等の登録メタデータと、出版者等に権利が残る要旨を区別する。[Copernicus CDS](https://cds.climate.copernicus.eu/licences/terms-of-use-cds) は選ぶデータセットのライセンスも確認する。NASA等の公的機関でも第三者素材やロゴは別扱い。各項目の取得、保存、加工、帰属、訂正・削除、WebとMCPの配布条件について、台帳の所有者レビュー前に接続しない。
+
+### QAIZへの期間限定の観測供給
+
+`/api/observations` は手動で編集した公開観測ノートだけを配信する。公開画面も同じJSONを読む。Federation Aと `urn:gentaron:workload:a:seo` は来歴ラベル。承認の証明や認証トークンとして使わない。確認期限を過ぎた項目はQAIZで新着扱いしない。従来のAPI・MCPの停止条件と外部取得の権利審査は継続する。
+
+### 継続公開で扱う情報と取り下げ
+
+公開観測の本文は、発行事実・予定を編集者が短い自作文で記録し、原典と自分たちの次の確認点を添える。発行元が一般公開した一次ページにリンクし、有料壁・ログインを回避するURL、転載サイト、画像や表の埋め込み、本文・翻訳・要旨の転載は使わない。APIに出るのは専用の公開用フィールドだけで、下書き、内部の備考と原文データは出さない。確認期限が過ぎたら供給元APIも観測を返さず、取り下げる項目はデータの `withdrawn: true` で公開対象から外れる。原典の差し替え・訂正や権利の申し立ては公開ページの訂正窓口から受け付ける。QAIZ側には最大5分のキャッシュがある。
+
+日本の[著作権法](https://laws.e-gov.go.jp/law/345AC0000000048) 第10条第2項は単なる事実の伝達を扱い、第12条・第12条の2は編集物・データベースも保護の対象として扱う。米国の[Copyright Officeの説明](https://www.copyright.gov/help/faq/faq-protect.html)も事実とその文章表現を区別する。マレーシアの[Copyright Act 1987](https://www.myipo.gov.my/wp-content/uploads/2025/09/Copyright-Act-1987-Act-332.pdf) 第7条は保護対象と表現の条件を定める。EUでは[リンクに関するSvensson判決](https://curia.europa.eu/jcms/upload/docs/application/pdf/2014-02/cp140020en.pdf)と[データベース指令第7条](https://eur-lex.europa.eu/eli/dir/1996/9/oj)を区別して扱う。日本・マレーシアを含む任意の地域での利用可否は、リンクの実態、各資料の表現、利用規約と用途で確認する。出典の記載だけで複製・再配布や継続収集を承認することはない。

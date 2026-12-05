@@ -24,6 +24,7 @@
       <a href="#observations">観測ノート</a>
       <a href="/methodology">方法論</a>
       <a href="/philosophy">思考と人生哲学</a>
+      <a href="#source-directory">一次資料</a>
       <a href="/rights">権利台帳</a>
       <a href="/legal/">規約・方針</a>
     </nav>
@@ -34,12 +35,12 @@
 <p class="eyebrow">Genesis Vault / Public research</p>
 <h1>Undercurrent</h1>
 <div class="notice"><p><strong>一般情報のキュレーション・社会観測です。投資助言ではありません。</strong></p><p>社会・科学・技術・市場に関する情報を選択・整理・分類する研究用の内容です。金融商品の売買・保有の推奨、投資戦略、個別助言、勧誘、取引仲介は行いません。</p><p class="small" lang="en">General information curation and descriptive observation only. No investment advice, recommendations, solicitation or brokerage.</p><p class="small"><a href="/legal/disclaimer">情報提供の範囲と国際的な運用方針</a></p></div>
-<p>政策・経済、技術、科学の変化を一次資料から追い、事実と次に検証する問いを記録します。市場の公式データは<a href="https://minaeureka.fyi/" rel="noreferrer">QAIZ</a>へ。</p>
+<p>政策・経済、技術、科学の変化を一次資料から追い、事実と次に検証する問いを記録します。統合した分析画面は<a href="https://minaeureka.fyi/" rel="noreferrer">QAIZ</a>へ。</p>
 
 </section>
 <section id="observations" aria-labelledby="observations-heading">
-  <h2 id="observations-heading">一次資料から追う世界の動き</h2>
-  <p>各カードに、公表された内容と次に確認する点を記載しています。資料確認 <time datetime="2026-12-06">2026年12月6日</time>。</p>
+  <h2 id="observations-heading">公開観測ノート</h2>
+  <p>QAIZに供給する、一次資料を確認した観測メモです。</p>
   <div class="topic-filter" hidden>
     <label for="observation-topic">分野</label>
     <select id="observation-topic">
@@ -47,46 +48,32 @@
       <option value="economy">政策・経済</option>
       <option value="technology">技術</option>
       <option value="science">科学</option>
+      <option value="trade">貿易・物流</option>
+      <option value="energy">エネルギー・資源</option>
     </select>
-    <span id="observation-count" aria-live="polite"></span>
   </div>
-  <div class="cards evidence-cards">
-    <article class="card" data-topic="economy">
-      <p class="small muted">政策・経済 · 予定</p>
-      <h3>米金融政策の次の公表</h3>
-      <p>FRBの公表予定では、12月8–9日にFOMCを開催します。</p>
-      <dl><dt>次に確認すること</dt><dd>声明文と会見を照合し、政策判断の説明が前回から変わった箇所を確認する。</dd></dl>
-      <a href="https://www.federalreserve.gov/newsevents/2026-december.htm" rel="noreferrer">FRBの公表予定</a>
-    </article>
-    <article class="card" data-topic="technology">
-      <p class="small muted">技術 · 公表済み</p>
-      <h3>先端半導体を支える計測</h3>
-      <p>NISTが先端半導体の開発に関わる計測研究を紹介しました。</p>
-      <dl><dt>次に確認すること</dt><dd>研究室内で示された計測精度と、製造現場で再現できる条件を見分ける。</dd></dl>
-      <a href="https://www.nist.gov/blogs/taking-measure/nists-measurement-research-powering-advanced-computer-chips" rel="noreferrer">NISTの研究解説</a>
-    </article>
-    <article class="card" data-topic="science">
-      <p class="small muted">科学 · 予定</p>
-      <h3>BepiColombo、探査機分離へ</h3>
-      <p>ESAは水星探査のMPOと「みお」を12月9–10日に分離する計画を発表しました。</p>
-      <dl><dt>次に確認すること</dt><dd>分離予定と完了報告を照合し、各探査機の軌道と観測開始の発表を追う。</dd></dl>
-      <a href="https://www.esa.int/et/articles/about-us/directorates/science/bepicolombo/bepicolombo-orbiters-to-separate-on-9-10-december" rel="noreferrer">ESAのミッション発表</a>
-    </article>
-    <article class="card" data-topic="science">
-      <p class="small muted">科学 · 公表済み</p>
-      <h3>タンパク質から探る地球の酸素史</h3>
-      <p>NASAは、地球の酸素環境の変化をタンパク質の痕跡から推定する研究を紹介しました。</p>
-      <dl><dt>次に確認すること</dt><dd>生物由来の推定と地質記録が同じ時期の変化を示すか、元論文で確認する。</dd></dl>
-      <a href="https://science.nasa.gov/blogs/science-news/2026/12/" rel="noreferrer">NASAの12月公表一覧</a>
-    </article>
+  <p id="observation-count" class="small muted" role="status">観測メモを準備しています。</p>
+  <div class="cards evidence-cards" id="observation-cards"></div>
+  <p class="small"><a href="/api/observations">観測APIのJSON</a></p>
+</section>
+
+<section id="source-directory" aria-labelledby="source-heading">
+  <h2 id="source-heading">一次資料を探す</h2>
+  <p>分野や発行元から公式資料を探せます。各カードは対象分野と確認できる項目を示します。</p>
+  <form id="source-filter" class="source-filter" hidden>
+    <label>分野<select id="source-category"><option value="">すべて</option></select></label>
+    <label>検索<input id="source-query" type="search" maxlength="80" placeholder="発行元・国・内容"></label>
+    <button type="submit">検索</button>
+  </form>
+  <p id="source-status" class="small muted" role="status">資料一覧を準備しています。</p>
+  <div id="source-results" class="cards"></div>
+  <div class="source-controls">
+    <button id="source-prev" type="button" disabled>前へ</button>
+    <button id="source-next" type="button" disabled>次へ</button>
+    <a href="/api/sources">資料一覧のJSON</a>
   </div>
 </section>
 
-<section class="card" aria-label="外部取得と公開の状況">
-  <h2>自動観測の状況</h2>
-  <p>ニュース・SNSなどの自動取得と再配信は、利用条件の確認中です。上の観測ノートは、公開資料へのリンクと編集したメモを手動で登録しています。</p>
-  <p><a href="/rights">出所ごとの公開状況</a></p>
-</section>
 <section class="card"><p class="eyebrow">Philosophy / Daily life</p><h2><a href="/philosophy">思考と人生哲学</a></h2><p>自然・自由・慈愛・智慧・実践。生命と時間の有限性を根底に、AI時代をどう生きるかを考える八つの原則。</p></section>
 <h2>公開ライブラリ</h2>
 <div class="cards">

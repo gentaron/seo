@@ -16,6 +16,8 @@ import history from './history.mjs';
 import allcopy from './allcopy.mjs';
 import unified from './unified.mjs';
 import compliance from './compliance.mjs';
+import sources from './sources.mjs';
+import { publicSourceById, publicSources } from '../lib/public-source-directory.js';
 import { decide, withCompliance } from '../lib/rights.js';
 
 const ORIGIN = 'https://undercurrent.local';
@@ -44,6 +46,22 @@ const asJson = async (handler, path, params) => JSON.parse(await call(handler, p
 const SITE = 'https://seoaiweb.netlify.app';
 
 const tools = [
+  {
+    name: 'undercurrent_sources',
+    paths: ['/api/sources'],
+    title: '科学・技術・社会の一次資料',
+    description: 'AI・ロボティクス・半導体・量子・宇宙・気候・研究・政策などの原典リンク。既定6件。本文は取得しない。category は応答のカテゴリIDで指定。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        category: { type: 'string', maxLength: 24 },
+        q: { type: 'string', maxLength: 80 },
+        limit: { type: 'integer', minimum: 1, maximum: 12 },
+        offset: { type: 'integer', minimum: 0, maximum: 120 },
+      },
+    },
+    run: ({ category, q, limit, offset }) => call(sources, '/api/sources', { category, q, limit, offset }),
+  },
   {
     name: 'undercurrent_rights',
     paths: ['/api/compliance'],
@@ -168,17 +186,20 @@ const tools = [
   // ---- ChatGPT のコネクタ / Deep Research が要求する search / fetch ----
   {
     name: 'search',
-    paths: ['/api/lexicon', '/api/allcopy'],
+    paths: ['/api/sources'],
     title: '検索',
-    description: 'Undercurrent の台帳（語）とオールコピーのグループを検索する。結果の id を fetch に渡すと本文が読める。',
+    description: '公開の一次資料を検索する。許諾済みの観測データがあれば追加で検索する。結果の id を fetch に渡せる。',
     inputSchema: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'] },
     async run({ query = '' }) {
       const q = String(query).trim();
-      const [lex, idx] = await Promise.all([
+      const sources = publicSources(new URLSearchParams({ q: q.slice(0, 80) })).items;
+      const legacyAllowed = ['/api/lexicon', '/api/allcopy'].every((path) => decide(path, 'mcp').allowed);
+      const [lex, idx] = legacyAllowed ? await Promise.all([
         asJson(lexicon, '/api/lexicon', { q, per: 20, sort: 'peak' }).catch(() => ({ rows: [] })),
         asJson(allcopy, '/api/allcopy', { q }).catch(() => ({ groups: [] })),
-      ]);
+      ]) : [{ rows: [] }, { groups: [] }];
       const results = [
+        ...sources.map((source) => ({ id: `source:${source.id}`, title: source.publisher, url: source.url })),
         ...idx.groups.filter((g) => g.count > 0).map((g) => ({
           id: `group:${g.id}`,
           title: `${g.label}（${g.count} 件${q ? `・「${q}」で絞り込み` : ''}）`,
@@ -195,13 +216,20 @@ const tools = [
   },
   {
     name: 'fetch',
-    paths: ['/api/term', '/api/allcopy'],
+    paths: ['/api/sources'],
     title: '取得',
-    description: 'search の結果 id（term:<語> / group:<グループID>）の本文を返す。',
+    description: 'search の結果 id に対応する資料案内または許諾済み観測データを返す。',
     inputSchema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] },
     async run({ id = '' }) {
       const [kind, ...rest] = String(id).split(':');
       const key = rest.join(':');
+      if (kind === 'source') {
+        const source = publicSourceById(key);
+        if (!source) throw new Error('一次資料が見つかりません');
+        return { id, title: source.publisher, text: source.coverage, url: source.url, metadata: { mode: 'primary-links' } };
+      }
+      const legacyAllowed = ['/api/term', '/api/allcopy'].every((path) => decide(path, 'mcp').allowed);
+      if (!legacyAllowed) throw new Error('観測データのMCP配布は停止中です');
       if (kind === 'term') {
         const text = await call(term, '/api/term', { k: key });
         return { id, title: key, text, url: `${SITE}/`, metadata: { source: 'undercurrent/term' } };
@@ -221,6 +249,7 @@ export const server = {
   version: '1.0.0',
   instructions:
     '一般情報のキュレーションと記述的社会観測専用。投資助言・売買推奨・投資戦略・勧誘には用いない。公開面の独立審査が必要。2026-12-03 から deny-by-default。許諾を確認していないデータ源に依存する道具は一覧に出ない (undercurrent_rights で理由を確認できる)。'
+    + '一次資料は undercurrent_sources か search。リンク案内は同じサイト内で処理する。'
     + 'Undercurrent の観測データ（読み取り専用）。全体を一度に読みたいときは undercurrent_allcopy（まず format=index で目次）。'
     + '出来事はすべて未検証の候補で、impact は編集上の優先度にすぎない。欠損は欠損として扱い、0 や中立と読み替えないこと。'
     + 'generatedAt は収集時刻で、元記事の公開時刻ではない。'

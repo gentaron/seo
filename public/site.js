@@ -1,5 +1,5 @@
 /*
- * Undercurrent の静的ページ用スクリプト。自前の API (/api/compliance) だけを読む。
+ * Undercurrent の静的ページ用スクリプト。自前の API を読む。
  * API の文字列はテキストノードとしてしか入れない (HTML として解釈させない)。
  */
 (() => {
@@ -40,7 +40,7 @@
     if (!box) return;
     try {
       const r = await compliance();
-      const own = ["/api/compliance", "/api/mcp"];
+      const own = ["/api/sources", "/api/compliance", "/api/mcp"];
       const open = (r.summary?.surfacesOpen ?? []).filter((p) => !own.includes(p));
       box.replaceChildren(el("p", {}, open.length
         ? `許諾を確認したデータによる公開面: ${open.join(", ")}`
@@ -93,23 +93,114 @@
     } catch (e) { fail(box, e); }
   }
 
-  function prepareObservationFilter() {
+  async function prepareObservationFilter() {
     const select = $("#observation-topic");
     if (!select) return;
-    const cards = [...document.querySelectorAll(".evidence-cards article[data-topic]")];
+    const box = $("#observation-cards");
     const count = $("#observation-count");
-    const filter = () => {
-      for (const card of cards) {
-        card.hidden = select.value !== "all" && card.dataset.topic !== select.value;
+    const topics = { economy: "政策・経済", technology: "技術", science: "科学", trade: "貿易・物流", energy: "エネルギー・資源" };
+    try {
+      const feed = await getJson("/api/observations");
+      if (feed.schema !== "research.observations/1" || !Array.isArray(feed.items)) throw new Error("invalid observation feed");
+      const today = new Date(Date.now() + 8 * 3_600_000).toISOString().slice(0, 10);
+      if (today > feed.expiresOn) {
+        count.textContent = `確認期限切れ · 最終確認 ${feed.reviewedOn}`;
+        return;
       }
-      count.textContent = `${cards.filter((card) => !card.hidden).length} 件`;
-    };
-    select.closest(".topic-filter").hidden = false;
-    select.addEventListener("change", filter);
-    filter();
+      const filter = () => {
+        const rows = feed.items.filter((row) => select.value === "all" || row.category === select.value);
+        count.textContent = `${rows.length}件 · 資料確認 ${feed.reviewedOn}`;
+        box.replaceChildren(...rows.map((row) => {
+          const url = new URL(row.url);
+          const link = url.protocol === "https:" && !url.username && !url.password
+            ? el("a", { href: url.href, rel: "noreferrer" }, row.publisher + "の原典") : null;
+          const state = row.state === "published" ? "公表済み" : row.eventEndOn < today ? "結果未確認" : "予定";
+          return el("article", { class: "card" },
+            el("p", { class: "small muted" }, `${topics[row.category]} · ${state}`),
+            el("h3", {}, row.title), el("p", {}, row.summary),
+            el("dl", {}, el("dt", {}, "次に確認すること"), el("dd", {}, row.nextCheck)), link);
+        }));
+      };
+      select.closest(".topic-filter").hidden = false;
+      select.addEventListener("change", filter);
+      filter();
+    } catch {
+      count.textContent = "公開観測を取得できません。時間をおいて再読み込みしてください。";
+    }
   }
 
   prepareObservationFilter();
+  async function renderSourceDirectory() {
+    const root = $("#source-directory");
+    if (!root) return;
+    const form = $("#source-filter");
+    const category = $("#source-category");
+    const query = $("#source-query");
+    const previous = $("#source-prev");
+    const next = $("#source-next");
+    const result = $("#source-results");
+    const status = $("#source-status");
+    const size = 6;
+    let serial = 0;
+    let current = 0;
+    let nextOffset = null;
+    let applied = {};
+
+    const sourceLink = (entry) => {
+      const url = new URL(entry.url);
+      if (url.protocol !== "https:" || url.username || url.password) throw new Error("invalid source link");
+      return el("a", { href: url.href, rel: "noreferrer" }, entry.publisher);
+    };
+
+    async function load(offset) {
+      const request = ++serial;
+      previous.disabled = next.disabled = true;
+      result.setAttribute("aria-busy", "true");
+      try {
+        const params = new URLSearchParams({ ...applied, limit: String(size), offset: String(offset) });
+        const data = await getJson("/api/sources?" + params);
+        if (request !== serial) return;
+        if (data.mode !== "primary-links") throw new Error("unknown directory");
+        if (category.options.length === 1) {
+          for (const topic of data.categories) {
+            category.append(el("option", { value: topic.id }, `${topic.label}（${topic.count}）`));
+          }
+        }
+        form.hidden = false;
+        current = data.offset;
+        nextOffset = data.nextOffset;
+        previous.disabled = current === 0;
+        next.disabled = nextOffset === null;
+        status.textContent = data.items.length
+          ? `${data.total}件中 ${current + 1}〜${current + data.items.length}件 · 確認 ${data.reviewedOn}`
+          : "該当する資料がありません。";
+        const names = new Map(data.categories.map((topic) => [topic.id, topic.label]));
+        result.replaceChildren(...data.items.map((entry) => el("article", { class: "card" },
+          el("p", { class: "small muted" }, `${names.get(entry.category)} · ${entry.region}`),
+          el("h3", {}, sourceLink(entry)),
+          el("p", {}, entry.coverage),
+        )));
+      } catch {
+        if (request !== serial) return;
+        result.replaceChildren();
+        status.textContent = "資料一覧を表示できません。下のJSONリンクで確認できます。";
+      } finally {
+        if (request === serial) result.removeAttribute("aria-busy");
+      }
+    }
+
+    const filter = () => {
+      applied = { category: category.value, q: query.value.trim() };
+      load(0);
+    };
+    form.addEventListener("submit", (event) => { event.preventDefault(); filter(); });
+    category.addEventListener("change", filter);
+    previous.addEventListener("click", () => load(Math.max(0, current - size)));
+    next.addEventListener("click", () => { if (nextOffset !== null) load(nextOffset); });
+    await load(0);
+  }
+
+  renderSourceDirectory();
   renderStatus();
   renderRights();
 })();
