@@ -22,7 +22,8 @@
       "nextCheck": "研究室内で示された計測精度と、製造現場で再現できる条件を見分ける。",
       "eventEndOn": null,
       "publisher": "NIST",
-      "url": "https://www.nist.gov/blogs/taking-measure/nists-measurement-research-powering-advanced-computer-chips"
+      "url": "https://www.nist.gov/blogs/taking-measure/nists-measurement-research-powering-advanced-computer-chips",
+      "publishedOn": "2026-12-02"
     },
     {
       "id": "bepicolombo-separation",
@@ -44,7 +45,8 @@
       "nextCheck": "生物由来の推定と地質記録が同じ時期の変化を示すか、元論文で確認する。",
       "eventEndOn": null,
       "publisher": "NASA",
-      "url": "https://science.nasa.gov/blogs/science-news/2026/12/"
+      "url": "https://science.nasa.gov/blogs/science-news/2026/12/",
+      "publishedOn": "2026-12-02"
     },
     {
       "id": "japan-labour-oct-2026",
@@ -55,7 +57,8 @@
       "nextCheck": "就業者数と失業率を確認し、前月との比較では季節調整の有無を揃える。",
       "eventEndOn": null,
       "publisher": "総務省統計局",
-      "url": "https://www.stat.go.jp/data/roudou/sokuhou/tsuki/index.html"
+      "url": "https://www.stat.go.jp/data/roudou/sokuhou/tsuki/index.html",
+      "publishedOn": "2026-12-01"
     },
     {
       "id": "malaysia-gdp-q3-2026",
@@ -66,7 +69,8 @@
       "nextCheck": "サービス業と製造業を分けて読み、前期比と前年同期比で結論が変わるか確かめる。",
       "eventEndOn": null,
       "publisher": "マレーシア統計局 DOSM",
-      "url": "https://www.dosm.gov.my/portal-main/release-content/gross-domestic-product-q32026"
+      "url": "https://www.dosm.gov.my/portal-main/release-content/gross-domestic-product-q32026",
+      "publishedOn": "2026-11-18"
     },
     {
       "id": "oecd-december-outlook",
@@ -77,7 +81,8 @@
       "nextCheck": "前回版からの見通しの変更が、前提の更新によるものか、実績の改訂によるものかを確認する。",
       "eventEndOn": null,
       "publisher": "OECD",
-      "url": "https://www.oecd.org/en/events/2026/12/launch-oecd-economic-outlook.html"
+      "url": "https://www.oecd.org/en/events/2026/12/launch-oecd-economic-outlook.html",
+      "publishedOn": "2026-12-04"
     },
     {
       "id": "portwatch-trade-nowcast",
@@ -99,7 +104,8 @@
       "nextCheck": "原油在庫の変化を単独で読まず、製油所の稼働や輸出入の動きと照らす。",
       "eventEndOn": null,
       "publisher": "米エネルギー情報局 EIA",
-      "url": "https://www.eia.gov/petroleum/supply/weekly/"
+      "url": "https://www.eia.gov/petroleum/supply/weekly/",
+      "publishedOn": "2026-12-02"
     },
     {
       "id": "world-bank-pink-sheet-dec-2026",
@@ -121,7 +127,8 @@
       "nextCheck": "地域ごとの予測確率を確認し、期間終了後に実際の気温・降水量と比較する。",
       "eventEndOn": null,
       "publisher": "世界気象機関 WMO",
-      "url": "https://wmo.int/resources/publication-series/global-seasonal-climate-updates/gscu-d2026-jf2027"
+      "url": "https://wmo.int/resources/publication-series/global-seasonal-climate-updates/gscu-d2026-jf2027",
+      "publishedOn": "2026-12-03"
     },
     {
       "id": "nist-pqc-transition-8547",
@@ -132,7 +139,8 @@
       "nextCheck": "標準の公開時点と、既存のシステムで移行が必要になる時点を分けて確認する。",
       "eventEndOn": null,
       "publisher": "NIST CSRC",
-      "url": "https://csrc.nist.gov/News/2026/transition-to-pqc-standards-nist-ir-8547"
+      "url": "https://csrc.nist.gov/News/2026/transition-to-pqc-standards-nist-ir-8547",
+      "publishedOn": "2026-10-27"
     }
   ]
 }

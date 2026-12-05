@@ -14,6 +14,7 @@ test('published records are bounded, linked and projected to editorial fields', 
   assert.equal(published.status, 'ok');
   assert.equal(published.producer, 'urn:gentaron:workload:a:seo');
   assert.equal(published.items.length, 12);
+  assert.equal(published.items.find(({ id }) => id === "wmo-djf-2026-outlook").publishedOn, "2026-12-03");
   assert.equal(new Set(published.items.map((item) => item.category)).size, 5);
   assert.doesNotMatch(JSON.stringify(published), /internalNote|articleBody|rawDump|unpublished third-party/);
 });

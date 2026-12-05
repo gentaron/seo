@@ -267,7 +267,7 @@ test("curation-only: source and legacy feature clearance alone cannot reopen pub
 test("manual observations API exposes only authored notes and provenance", async () => {
   const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   assert.match(html, /QAIZに供給する/);
-  assert.match(html, /自動取得と再配信は、利用条件の確認中/);
+  assert.doesNotMatch(html, /一時停止中|自動観測の状況/);
   assert.match(html, /投資助言ではありません/);
   const { default: handler } = await import('../netlify/functions/observations.mjs');
   outbound = [];

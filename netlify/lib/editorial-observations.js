@@ -24,7 +24,7 @@ function editorialText(value, max) {
 }
 
 function selectObservation(entry) {
-  const { id, category, state, title, summary, nextCheck, eventEndOn, publisher, url } = entry;
+  const { id, category, state, title, summary, nextCheck, eventEndOn, publishedOn, publisher, url } = entry;
   if (typeof id !== 'string' || !/^[a-z0-9][a-z0-9-]{1,63}$/.test(id) ||
       !CATEGORIES.has(category) || (state !== 'scheduled' && state !== 'published')) {
     throw new Error('Invalid editorial observation');
@@ -37,6 +37,7 @@ function selectObservation(entry) {
     title: editorialText(title, 130),
     summary: editorialText(summary, 360),
     nextCheck: editorialText(nextCheck, 360),
+    publishedOn: publishedOn == null ? null : date(publishedOn),
     eventEndOn: state === 'scheduled' ? date(eventEndOn) : null,
     publisher: editorialText(publisher, 80),
     url: source.href,
@@ -53,8 +54,9 @@ export function buildPublicObservations(data = editorial, now = new Date()) {
   }
   const fresh = today <= expiresOn;
   const items = fresh ? data.items.filter((row) => row.withdrawn !== true).map(selectObservation) : [];
-  if (items.length > 12 || new Set(items.map((row) => row.id)).size !== items.length) {
-    throw new Error('Too many or duplicate editorial observations');
+  if (items.some((item) => item.publishedOn && item.publishedOn > today) ||
+      items.length > 12 || new Set(items.map((row) => row.id)).size !== items.length) {
+    throw new Error('Invalid observation dates, item count, or duplicate IDs');
   }
   return {
     schema: 'research.observations/1',
