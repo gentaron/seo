@@ -11,7 +11,7 @@
     "dev": "netlify dev",
     "serve": "node scripts/devserver.mjs",
     "serve:mock": "node scripts/devserver.mjs --mock",
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/build.mjs && node security/release-check.mjs public",
     "test": "node --test test/*.test.js",
     "observe": "node scripts/observe.mjs",
     "uicheck": "node scripts/uicheck.mjs"
